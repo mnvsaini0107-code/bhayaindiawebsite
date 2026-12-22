@@ -973,30 +973,160 @@
 }
 
 @media (max-width: 768px) {
-  .productLayout {
-    grid-template-columns: 1fr;
-    gap: 2rem;
-    padding: 1.5rem 0 2.5rem;
+  .breadcrumbBar {
+    padding: 0.65rem 0;
   }
 
-  .relatedGrid {
+  .breadcrumb {
+    font-size: 0.75rem;
+    gap: 0.35rem;
+  }
+
+  .productLayout {
     grid-template-columns: 1fr;
+    gap: 1.5rem;
+    padding: 1.25rem 0 2rem;
+  }
+
+  .mainImageContainer {
+    aspect-ratio: 1 / 1;
+    border-radius: 10px;
+  }
+
+  .thumbStrip {
+    gap: 0.55rem;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .thumbBtn {
+    width: 62px;
+    height: 62px;
+  }
+
+  .trustStrip {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.45rem;
+    padding: 0.7rem 0.6rem;
+  }
+
+  .trustItem {
+    flex-direction: column;
+    text-align: center;
+    gap: 0.25rem;
+    font-size: 0.68rem;
+    line-height: 1.25;
+  }
+
+  .infoKicker {
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    font-size: 0.72rem;
+  }
+
+  .productName {
+    font-size: 1.48rem;
+    line-height: 1.22;
+    margin-bottom: 0.5rem;
+  }
+
+  .pricingBox {
+    padding: 1rem;
+    margin-bottom: 1.15rem;
+  }
+
+  .currentPrice {
+    font-size: 1.8rem;
+  }
+
+  .comparePrice {
+    font-size: 1.05rem;
+  }
+
+  .variantChip {
+    min-height: 44px;
+    padding: 0.6rem 0.95rem;
+    font-size: 0.86rem;
+  }
+
+  .qtyBtn {
+    width: 44px;
+    height: 44px;
+    font-size: 1.2rem;
+  }
+
+  .qtyValue {
+    min-width: 46px;
+    font-size: 1rem;
   }
 
   .mainButtonsRow {
     grid-template-columns: 1fr;
+    gap: 0.65rem;
+  }
+
+  .addBagBtn,
+  .buyNowBtn {
+    height: 50px;
+    font-size: 0.96rem;
   }
 
   .secondaryButtonsRow {
-    grid-template-columns: 1fr;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.55rem;
+  }
+
+  .whatsappBtn,
+  .callBtn,
+  .quoteInquiryBtn {
+    height: 44px;
+    font-size: 0.8rem;
   }
 
   .quoteInquiryBtn {
-    grid-column: span 1;
+    grid-column: span 2;
   }
 
-  .trustStrip {
+  .specLabel {
+    width: 44%;
+    padding: 0.65rem 0.75rem;
+    font-size: 0.8rem;
+  }
+
+  .specValue {
+    padding: 0.65rem 0.75rem;
+    font-size: 0.8rem;
+  }
+
+  .relatedSection {
+    margin-top: 2rem;
+    padding-top: 1.75rem;
+  }
+
+  .relatedTitle {
+    font-size: 1.25rem;
+  }
+
+  .relatedGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
+  }
+
+  .relatedInfo {
+    padding: 0.65rem 0.7rem;
+  }
+
+  .relatedName {
+    font-size: 0.82rem;
+    line-height: 1.3;
+  }
+
+  .fieldRow {
     grid-template-columns: 1fr;
-    gap: 0.5rem;
+  }
+}
+
+@media (max-width: 340px) {
+  .relatedGrid {
+    grid-template-columns: 1fr;
   }
 }

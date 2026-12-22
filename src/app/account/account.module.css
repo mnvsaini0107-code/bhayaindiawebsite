@@ -408,3 +408,42 @@
   padding: 2rem;
   max-width: 600px;
 }
+
+@media (max-width: 640px) {
+  .main {
+    padding-bottom: 3.5rem;
+  }
+  .hero {
+    padding: 2rem 0;
+  }
+  .title {
+    font-size: 1.6rem;
+  }
+  .subtitle {
+    font-size: 0.88rem;
+  }
+  .layout {
+    margin-top: 1.5rem;
+    gap: 1.25rem;
+  }
+  .authCard {
+    padding: 1.35rem 1.1rem;
+    width: 100%;
+  }
+  .authTab {
+    font-size: 0.82rem;
+    padding: 0.65rem 0.35rem;
+  }
+  .input {
+    font-size: 16px;
+    min-height: 44px;
+  }
+  .sessionBar,
+  .orderCard,
+  .profileCard {
+    padding: 1.15rem;
+  }
+  .stepLabel {
+    font-size: 0.68rem;
+  }
+}

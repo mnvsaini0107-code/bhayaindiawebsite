@@ -5,6 +5,8 @@
   background-color: #FFFFFF;
   border-bottom: 1px solid rgba(18, 52, 86, 0.1);
   box-shadow: 0 2px 10px rgba(18, 52, 86, 0.04);
+  width: 100%;
+  max-width: 100vw;
 }
 
 .mainRow {
@@ -694,20 +696,23 @@
   top: 0;
   right: 0;
   bottom: 0;
-  width: 85%;
-  max-width: 360px;
+  width: min(86vw, 360px);
+  max-width: 100vw;
   background: #FFFFFF;
   z-index: 1200;
   transform: translateX(100%);
-  transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  visibility: hidden;
+  transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), visibility 0.28s ease;
   display: flex;
   flex-direction: column;
-  box-shadow: -4px 0 20px rgba(0, 0, 0, 0.15);
+  box-shadow: -4px 0 24px rgba(18, 52, 86, 0.18);
   overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
 }
 
 .mobileDrawer.open {
   transform: translateX(0);
+  visibility: visible;
 }
 
 .drawerHeader {
@@ -823,31 +828,125 @@
   }
   .mobileSearchRow {
     display: block;
+    padding: 0.45rem 0 0.75rem;
   }
   .ctaEnquireBtn {
     display: none;
   }
   .mobileMenuBtn {
     display: flex;
+    width: 38px;
+    height: 38px;
+    border-radius: 6px;
+    background: #F4F6F8;
+    border: 1px solid rgba(18, 52, 86, 0.08);
+    padding: 0;
+  }
+  .accountBtn {
+    width: 38px;
+    height: 38px;
+    padding: 0;
+    justify-content: center;
+    background: #F4F6F8;
+    border: 1px solid rgba(18, 52, 86, 0.08);
+    border-radius: 6px;
+  }
+  .utilActions {
+    gap: 0.4rem;
   }
 }
 
 @media (max-width: 640px) {
   .mainRow {
-    height: 64px;
-    gap: 0.75rem;
+    height: 60px;
+    gap: 0.4rem;
+  }
+  .logoArea {
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+  .logoLink {
+    gap: 0.45rem;
+    min-width: 0;
   }
   .logoImg {
-    height: 36px;
+    height: 34px;
+    width: 34px;
+    flex-shrink: 0;
+  }
+  .logoBrand {
+    min-width: 0;
   }
   .logoName {
-    font-size: 1.05rem;
+    font-size: 0.94rem;
+    letter-spacing: 0.04em;
+    white-space: nowrap;
   }
   .logoTagline {
-    font-size: 0.65rem;
+    font-size: 0.62rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .utilActions {
+    gap: 0.3rem;
+    flex-shrink: 0;
+  }
+  .mobileSearchToggleBtn,
+  .accountBtn,
+  .utilBtn,
+  .mobileMenuBtn {
+    width: 34px;
+    height: 34px;
   }
   .langSwitcher {
-    padding: 0.25rem 0.5rem;
+    height: 34px;
+    padding: 0 0.45rem;
     font-size: 0.72rem;
+    gap: 0.22rem;
+    border-radius: 6px;
+  }
+  .langSwitcher svg {
+    display: none;
+  }
+  .drawerNavLink {
+    padding: 0.72rem 0;
+    font-size: 0.96rem;
+  }
+  .drawerCatLink {
+    padding: 0.55rem 0;
+    font-size: 0.9rem;
+  }
+  .drawerClose {
+    width: 36px;
+    height: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 6px;
+    background: #F4F6F8;
+  }
+}
+
+@media (max-width: 400px) {
+  .logoTagline {
+    display: none;
+  }
+  .logoName {
+    font-size: 0.88rem;
+  }
+  .utilActions {
+    gap: 0.22rem;
+  }
+  .mobileSearchToggleBtn,
+  .accountBtn,
+  .utilBtn,
+  .mobileMenuBtn {
+    width: 32px;
+    height: 32px;
+  }
+  .langSwitcher {
+    height: 32px;
+    padding: 0 0.38rem;
+    font-size: 0.68rem;
   }
 }

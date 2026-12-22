@@ -359,16 +359,42 @@
 }
 
 @media (max-width: 640px) {
+  .main {
+    padding-top: 1.5rem;
+    padding-bottom: 3.5rem;
+  }
+  .headerArea {
+    margin-bottom: 1.5rem;
+  }
+  .title {
+    font-size: 1.65rem;
+  }
+  .subtitle {
+    font-size: 0.9rem;
+  }
   .listHeader {
     display: none;
   }
   .cartRow {
     grid-template-columns: 1fr;
-    gap: 1rem;
+    gap: 0.9rem;
+    padding: 1.1rem;
+  }
+  .imageBox {
+    width: 74px;
+    height: 74px;
+  }
+  .itemName {
+    font-size: 0.95rem;
+  }
+  .qtyBtn {
+    width: 38px;
+    height: 38px;
   }
   .quantityCell {
     flex-direction: row;
     justify-content: space-between;
+    align-items: center;
     width: 100%;
   }
   .totalCell {
@@ -381,6 +407,18 @@
     content: "Item Subtotal:";
     font-size: 0.85rem;
     color: var(--gray-500);
+  }
+  .tableFooter {
+    padding: 1rem 1.1rem;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+  }
+  .summaryCard {
+    padding: 1.35rem;
+    position: static;
+  }
+  .grandTotal {
+    font-size: 1.4rem;
   }
   .hideMobile {
     display: none;

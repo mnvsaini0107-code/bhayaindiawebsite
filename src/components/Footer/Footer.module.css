@@ -221,14 +221,41 @@
 }
 
 @media (max-width: 560px) {
-  .footerGrid {
-    grid-template-columns: 1fr;
-    gap: var(--space-8);
+  .footer {
+    padding-top: 3rem;
   }
-
+  .footerGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.75rem 1.25rem;
+    padding-bottom: 2.25rem;
+  }
+  .brandCol {
+    grid-column: 1 / -1;
+    gap: 1rem;
+  }
+  .footerDesc {
+    max-width: 100%;
+  }
+  .footerGrid > div:last-child {
+    grid-column: 1 / -1;
+  }
+  .colTitle {
+    margin-bottom: 0.85rem;
+  }
+  .linkList {
+    gap: 0.65rem;
+  }
+  .footerLink {
+    font-size: 0.82rem;
+    line-height: 1.35;
+  }
   .bottomBar {
     flex-direction: column;
     align-items: flex-start;
     gap: var(--space-3);
+    padding: 1.25rem 0 1.75rem;
+  }
+  .legalLinks {
+    gap: 0.5rem 0.75rem;
   }
 }

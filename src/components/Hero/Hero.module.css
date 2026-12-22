@@ -213,10 +213,48 @@
 
 @media (max-width: 640px) {
   .heroSection {
-    padding-top: 2rem;
-    padding-bottom: 2.5rem;
+    padding-top: 1.5rem;
+    padding-bottom: 2rem;
+  }
+  .heroLayout {
+    gap: 1.75rem;
+  }
+  .heroHeading {
+    font-size: clamp(1.7rem, 7vw, 2.2rem);
+    line-height: 1.14;
+    margin-bottom: 0.75rem;
+  }
+  .heroSubtext {
+    font-size: 0.94rem;
+    line-height: 1.6;
+    margin-bottom: 1.25rem;
+  }
+  .heroCtas {
+    width: 100%;
+    flex-direction: column;
+    gap: 0.65rem;
+    margin-bottom: 1.15rem;
+  }
+  .heroCtas :global(.btn) {
+    width: 100%;
+    height: 46px;
+    padding: 0 1.25rem;
+    font-size: 0.92rem;
+  }
+  .heroNote {
+    flex-wrap: wrap;
+    justify-content: center;
+    font-size: 0.76rem;
+    gap: 0.35rem;
   }
   .imageFrame {
     aspect-ratio: 4 / 3;
+    border-radius: 10px;
+  }
+  .floatingTag {
+    top: 0.75rem;
+    left: 0.75rem;
+    font-size: 0.7rem;
+    padding: 0.3rem 0.65rem;
   }
 }

@@ -65,3 +65,27 @@
   background: #fffdf9;
   transform: translateY(-1px);
 }
+
+@media (max-width: 640px) {
+  .strip {
+    padding: 2rem 0;
+  }
+  .inner {
+    gap: 1.25rem;
+  }
+  .title {
+    font-size: 1.1rem;
+  }
+  .links {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 0.55rem;
+    width: 100%;
+  }
+  .linkCard {
+    justify-content: center;
+    text-align: center;
+    padding: 0.65rem 0.6rem;
+    font-size: 0.8rem;
+  }
+}

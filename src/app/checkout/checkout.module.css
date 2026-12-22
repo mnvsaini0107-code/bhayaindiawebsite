@@ -397,12 +397,54 @@
 }
 
 @media (max-width: 640px) {
+  .main {
+    padding-top: 1.5rem;
+    padding-bottom: 3.5rem;
+  }
+  .headerArea {
+    margin-bottom: 1.5rem;
+  }
+  .title {
+    font-size: 1.65rem;
+  }
+  .subtitle {
+    font-size: 0.9rem;
+  }
+  .sectionCard,
+  .orderCard {
+    padding: 1.25rem;
+  }
+  .summaryColumn {
+    position: static;
+  }
   .formGrid {
     grid-template-columns: 1fr;
+    gap: 0.95rem;
   }
   .fieldFull,
   .fieldHalf,
   .fieldThird {
     grid-column: span 1;
+  }
+  .input,
+  .select {
+    font-size: 16px;
+    min-height: 44px;
+  }
+  .successCard {
+    padding: 2rem 1.25rem;
+  }
+  .successTitle {
+    font-size: 1.45rem;
+  }
+  .receiptRow {
+    flex-direction: column;
+    gap: 0.2rem;
+  }
+  .successActions {
+    flex-direction: column;
+  }
+  .successActions :global(.btn) {
+    width: 100%;
   }
 }

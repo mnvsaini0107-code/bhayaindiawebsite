@@ -389,7 +389,15 @@ h6 {
 @media (max-width: 768px) {
   :root {
     --text-base: 1rem;
-    --header-height: 68px;
+    --header-height: 60px;
+    --section-padding-y: 3rem;
+    --section-padding-sm: 2.25rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .container {
+    padding: 0 1rem;
   }
 }
 

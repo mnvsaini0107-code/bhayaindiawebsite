@@ -76,6 +76,14 @@ export default function Header() {
   useEffect(() => {
     if (mobileOpen) {
       document.body.style.overflow = "hidden";
+      const onEsc = (e: KeyboardEvent) => {
+        if (e.key === "Escape") setMobileOpen(false);
+      };
+      document.addEventListener("keydown", onEsc);
+      return () => {
+        document.body.style.overflow = "";
+        document.removeEventListener("keydown", onEsc);
+      };
     } else {
       document.body.style.overflow = "";
     }
@@ -421,8 +429,12 @@ export default function Header() {
               <button
                 type="button"
                 className={styles.mobileMenuBtn}
-                onClick={() => setMobileOpen(true)}
+                onClick={() => {
+                  setMobileSearchOpen(false);
+                  setMobileOpen(true);
+                }}
                 aria-label={t("menu")}
+                aria-expanded={mobileOpen}
                 id="mobile-menu-btn"
               >
                 <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">

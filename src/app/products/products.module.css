@@ -1,6 +1,7 @@
 .main {
   background-color: var(--ivory, #FDFDFD);
   padding-bottom: clamp(5rem, 8vw, 8rem);
+  overflow-x: clip;
 }
 
 .pageHero {
@@ -554,6 +555,131 @@
   max-width: 440px;
 }
 
+/* --- Mobile Filter & Sort Controls (Hidden on Desktop) --- */
+.mobileControlsBar {
+  display: none;
+}
+
+.mobileFilterOverlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(18, 52, 86, 0.55);
+  z-index: 1250;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s ease;
+}
+
+.mobileFilterOverlayOpen {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.mobileFilterDrawer {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  max-height: 85vh;
+  background: #ffffff;
+  border-radius: 16px 16px 0 0;
+  z-index: 1300;
+  transform: translateY(100%);
+  visibility: hidden;
+  transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), visibility 0.28s ease;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 -10px 36px rgba(18, 52, 86, 0.22);
+}
+
+.mobileFilterDrawerOpen {
+  transform: translateY(0);
+  visibility: visible;
+}
+
+.drawerHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1rem 1.25rem;
+  border-bottom: 1px solid rgba(18, 52, 86, 0.08);
+}
+
+.drawerTitle {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--sapphire, #123456);
+  margin: 0;
+}
+
+.drawerCloseBtn {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: #F4F6F8;
+  color: var(--sapphire, #123456);
+  font-size: 1rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.drawerBody {
+  padding: 1.1rem 1.25rem;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.drawerGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.drawerGroupLabel {
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-muted, #768696);
+}
+
+.drawerChipGrid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.drawerChip {
+  padding: 0.52rem 0.85rem;
+  border-radius: 999px;
+  border: 1px solid rgba(18, 52, 86, 0.16);
+  background: #FAF9F6;
+  color: var(--sapphire, #123456);
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  min-height: 38px;
+}
+
+.drawerChipActive {
+  background: var(--sapphire, #123456);
+  border-color: var(--sapphire, #123456);
+  color: #ffffff;
+}
+
+.drawerFooter {
+  padding: 0.9rem 1.25rem 1.25rem;
+  border-top: 1px solid rgba(18, 52, 86, 0.08);
+  display: flex;
+  gap: 0.75rem;
+  background: #ffffff;
+}
+
 /* --- Responsive --- */
 @media (max-width: 1200px) {
   .productGrid {
@@ -564,19 +690,159 @@
 @media (max-width: 900px) {
   .productGrid {
     grid-template-columns: repeat(2, 1fr);
-    gap: 1.25rem;
+    gap: 1.15rem;
+  }
+}
+
+@media (max-width: 768px) {
+  .pageHero {
+    padding: 1.75rem 0 1.5rem;
+    margin-bottom: 1.25rem;
+  }
+  .pageTitle {
+    font-size: 1.65rem;
+    margin-bottom: 0.45rem;
+  }
+  .pageDesc {
+    font-size: 0.9rem;
+    line-height: 1.55;
+  }
+  .searchBarRow {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+  }
+  .filterTabsRow {
+    flex-wrap: nowrap;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 0.25rem;
+    scrollbar-width: none;
+  }
+  .filterTabsRow::-webkit-scrollbar {
+    display: none;
+  }
+  .filterTabsRow :global(.pill-control) {
+    flex-shrink: 0;
+    padding: 0.45rem 0.9rem;
+    font-size: 0.82rem;
+  }
+  .searchForm {
+    max-width: 100%;
+    width: 100%;
+  }
+  .filterSection {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    margin-bottom: 0.9rem;
+  }
+  .filterLabel {
+    font-size: 0.72rem;
+    margin-bottom: 0.45rem;
+  }
+  .pillsRow {
+    display: flex;
+    flex-wrap: nowrap;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 0.35rem;
+    scrollbar-width: none;
+  }
+  .pillsRow::-webkit-scrollbar {
+    display: none;
+  }
+  .pillsRow :global(.pill-control) {
+    flex-shrink: 0;
+    padding: 0.42rem 0.85rem;
+    font-size: 0.8rem;
+  }
+  .toolbarRow {
+    display: none;
+  }
+  .mobileControlsBar {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 0.65rem;
+    align-items: center;
+    padding: 0.75rem 0;
+    margin-bottom: 1rem;
+    border-top: 1px solid rgba(18, 52, 86, 0.08);
+    border-bottom: 1px solid rgba(18, 52, 86, 0.08);
+  }
+  .mobileFilterBtn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    height: 40px;
+    padding: 0 0.95rem;
+    border-radius: 6px;
+    border: 1px solid rgba(18, 52, 86, 0.2);
+    background: #ffffff;
+    color: var(--sapphire, #123456);
+    font-size: 0.84rem;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .mobileFilterBadge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 4px;
+    border-radius: 999px;
+    background: var(--gold, #C5A059);
+    color: #ffffff;
+    font-size: 0.7rem;
+    font-weight: 700;
+  }
+  .mobileSortBox {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.4rem;
+    min-width: 0;
+  }
+  .mobileSortLabel {
+    font-size: 0.76rem;
+    font-weight: 600;
+    color: var(--text-muted, #768696);
+    flex-shrink: 0;
+  }
+  .mobileSortSelect {
+    height: 40px;
+    padding: 0 0.6rem;
+    border: 1px solid rgba(18, 52, 86, 0.2);
+    border-radius: 6px;
+    background: #ffffff;
+    color: var(--sapphire, #123456);
+    font-size: 0.82rem;
+    font-weight: 600;
+    max-width: 100%;
+    min-width: 0;
+  }
+  .resultCountBar {
+    margin-bottom: 1rem;
+    font-size: 0.82rem;
   }
 }
 
 @media (max-width: 640px) {
   .productGrid {
-    grid-template-columns: repeat(2, 1fr);
-    gap: 0.75rem;
-  }
-
-  .toolbarRow {
-    flex-direction: column;
-    align-items: flex-start;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.65rem;
   }
 }
 

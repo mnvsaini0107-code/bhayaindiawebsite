@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import Link from "next/link";
 import { useSearchParams, useRouter } from "next/navigation";
 import { useLanguage } from "@/context/LanguageContext";
@@ -43,6 +43,25 @@ export default function ProductsClient({
   const inStockOnly = searchParams.get("availability") === "in-stock";
 
   const [inputQuery, setInputQuery] = useState(searchQuery);
+  const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
+
+  useEffect(() => {
+    if (!mobileFilterOpen) return;
+    document.body.style.overflow = "hidden";
+    const onEsc = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMobileFilterOpen(false);
+    };
+    document.addEventListener("keydown", onEsc);
+    return () => {
+      document.body.style.overflow = "";
+      document.removeEventListener("keydown", onEsc);
+    };
+  }, [mobileFilterOpen]);
+
+  const activeFilterCount =
+    (activeCategory !== "all" ? 1 : 0) +
+    (priceFilter !== "all" ? 1 : 0) +
+    (inStockOnly ? 1 : 0);
 
   const bestSellerSet = useMemo(() => new Set(bestSellerIds), [bestSellerIds]);
 
@@ -411,7 +430,45 @@ export default function ProductsClient({
           </div>
         </div>
 
-        {/* Sub-Bar: Price Slabs, Availability & Sorting Toolbar */}
+        {/* Mobile Compact Filter & Sort Bar (<= 768px only) */}
+        <div className={styles.mobileControlsBar}>
+          <button
+            type="button"
+            className={styles.mobileFilterBtn}
+            onClick={() => setMobileFilterOpen(true)}
+            id="mobile-filter-drawer-btn"
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <line x1="4" y1="6" x2="20" y2="6" />
+              <line x1="7" y1="12" x2="17" y2="12" />
+              <line x1="10" y1="18" x2="14" y2="18" />
+            </svg>
+            <span>{language === "hi" ? "फ़िल्टर" : "Filters"}</span>
+            {activeFilterCount > 0 && (
+              <span className={styles.mobileFilterBadge}>{activeFilterCount}</span>
+            )}
+          </button>
+
+          <div className={styles.mobileSortBox}>
+            <label htmlFor="mobile-sort-select" className={styles.mobileSortLabel}>
+              {language === "hi" ? "क्रम:" : "Sort:"}
+            </label>
+            <select
+              id="mobile-sort-select"
+              value={sortOption}
+              onChange={(e) => updateParam("sort", e.target.value)}
+              className={styles.mobileSortSelect}
+            >
+              <option value="relevance">{language === "hi" ? "प्रासंगिकता" : "Relevance"}</option>
+              <option value="price-low">{language === "hi" ? "कम से अधिक" : "Price: Low–High"}</option>
+              <option value="price-high">{language === "hi" ? "अधिक से कम" : "Price: High–Low"}</option>
+              <option value="newest">{language === "hi" ? "नवीनतम" : "Newest"}</option>
+              <option value="name-asc">{language === "hi" ? "नाम: A – Z" : "Name: A – Z"}</option>
+            </select>
+          </div>
+        </div>
+
+        {/* Sub-Bar: Price Slabs, Availability & Sorting Toolbar (Desktop) */}
         <div className={styles.toolbarRow}>
           <div className={styles.pricePillsRow}>
             <span className={styles.subFilterLabel}>
@@ -577,6 +634,125 @@ export default function ProductsClient({
           </div>
         )}
       </div>
+
+      {/* Mobile Filter Drawer */}
+      <div
+        className={`${styles.mobileFilterOverlay} ${mobileFilterOpen ? styles.mobileFilterOverlayOpen : ""}`}
+        onClick={() => setMobileFilterOpen(false)}
+        aria-hidden="true"
+      />
+      <aside
+        className={`${styles.mobileFilterDrawer} ${mobileFilterOpen ? styles.mobileFilterDrawerOpen : ""}`}
+        aria-label={language === "hi" ? "उत्पाद फ़िल्टर" : "Product Filters"}
+        aria-hidden={!mobileFilterOpen}
+      >
+        <div className={styles.drawerHeader}>
+          <h2 className={styles.drawerTitle}>
+            {language === "hi" ? "फ़िल्टर एवं श्रेणियाँ" : "Filters & Categories"}
+          </h2>
+          <button
+            type="button"
+            className={styles.drawerCloseBtn}
+            onClick={() => setMobileFilterOpen(false)}
+            aria-label={t("close")}
+          >
+            ✕
+          </button>
+        </div>
+
+        <div className={styles.drawerBody}>
+          {/* Availability */}
+          <div className={styles.drawerGroup}>
+            <span className={styles.drawerGroupLabel}>{t("availability")}</span>
+            <button
+              type="button"
+              onClick={() => updateParam("availability", inStockOnly ? "all" : "in-stock")}
+              className={`${styles.drawerChip} ${inStockOnly ? styles.drawerChipActive : ""}`}
+            >
+              {inStockOnly ? "✓ " : ""}
+              {t("inStockOnly")}
+            </button>
+          </div>
+
+          {/* Price Slabs */}
+          <div className={styles.drawerGroup}>
+            <span className={styles.drawerGroupLabel}>{t("price")}</span>
+            <div className={styles.drawerChipGrid}>
+              {[
+                { val: "all", label: language === "hi" ? "सभी" : "All Prices" },
+                { val: "priced", label: language === "hi" ? "सीधी खरीद" : "Ready to Buy" },
+                { val: "under-1000", label: language === "hi" ? "₹1,000 से कम" : "Under ₹1,000" },
+                { val: "1000-3000", label: "₹1,000 – ₹3,000" },
+                { val: "above-3000", label: language === "hi" ? "₹3,000 से अधिक" : "Above ₹3,000" },
+                { val: "quote", label: language === "hi" ? "कस्टम कोट" : "Custom Quote" },
+              ].map((opt) => (
+                <button
+                  key={opt.val}
+                  type="button"
+                  onClick={() => updateParam("price", opt.val)}
+                  className={`${styles.drawerChip} ${priceFilter === opt.val ? styles.drawerChipActive : ""}`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Categories */}
+          <div className={styles.drawerGroup}>
+            <span className={styles.drawerGroupLabel}>{t("categoriesTitle")}</span>
+            <div className={styles.drawerChipGrid}>
+              <button
+                type="button"
+                onClick={() => updateParam("category", "all")}
+                className={`${styles.drawerChip} ${activeCategory === "all" ? styles.drawerChipActive : ""}`}
+              >
+                {language === "hi" ? "सभी श्रेणियाँ" : "All"} ({allProducts.length})
+              </button>
+              {categoryPills.map((cat) => {
+                const label = language === "hi" && cat.nameHi ? cat.nameHi : cat.name;
+                return (
+                  <button
+                    key={cat.slug}
+                    type="button"
+                    onClick={() => updateParam("category", cat.slug)}
+                    className={`${styles.drawerChip} ${activeCategory === cat.slug ? styles.drawerChipActive : ""}`}
+                  >
+                    {label} ({cat.count})
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+
+        <div className={styles.drawerFooter}>
+          {hasActiveFilters && (
+            <button
+              type="button"
+              onClick={() => {
+                setInputQuery("");
+                router.push("/products");
+                setMobileFilterOpen(false);
+              }}
+              className="btn btn-secondary"
+              style={{ flex: 1, height: "44px", fontSize: "0.85rem" }}
+            >
+              {language === "hi" ? "रीसेट करें" : "Reset"}
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => setMobileFilterOpen(false)}
+            className="btn btn-primary"
+            style={{ flex: 1.5, height: "44px", fontSize: "0.88rem" }}
+          >
+            {language === "hi"
+              ? `${filtered.length} उत्पाद देखें`
+              : `Show ${filtered.length} Products`}
+          </button>
+        </div>
+      </aside>
     </main>
   );
 }

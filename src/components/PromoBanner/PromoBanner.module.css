@@ -105,3 +105,40 @@
     grid-template-columns: 1fr;
   }
 }
+
+@media (max-width: 640px) {
+  .bannerSection {
+    padding: 1.75rem 0;
+  }
+  .bannerCard {
+    padding: 1.5rem 1.15rem;
+    gap: 1.5rem;
+    border-radius: 10px;
+  }
+  .heading {
+    font-size: 1.45rem;
+  }
+  .desc {
+    font-size: 0.9rem;
+    line-height: 1.6;
+  }
+  .actions {
+    flex-direction: column;
+    width: 100%;
+  }
+  .actions :global(.btn) {
+    width: 100%;
+    height: 44px;
+    font-size: 0.88rem;
+  }
+  .highlightItem {
+    padding: 0.85rem 0.9rem;
+    gap: 0.75rem;
+  }
+  .highlightItem strong {
+    font-size: 0.88rem;
+  }
+  .highlightItem p {
+    font-size: 0.8rem;
+  }
+}

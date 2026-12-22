@@ -119,6 +119,13 @@ export interface ShopifyCart {
   id: string;
   checkoutUrl: string;
   totalQuantity: number;
+  discountCodes?: Array<{
+    code: string;
+    applicable: boolean;
+  }>;
+  discountAllocations?: Array<{
+    discountedAmount: ShopifyPrice;
+  }>;
   cost: {
     subtotalAmount: ShopifyPrice;
     totalAmount: ShopifyPrice;

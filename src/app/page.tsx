@@ -1,19 +1,15 @@
 import Header from "@/components/Header/Header";
 import Footer from "@/components/Footer/Footer";
 import Hero from "@/components/Hero/Hero";
-import BrandStory from "@/components/BrandStory/BrandStory";
-import WhyBhayaIndia from "@/components/WhyBhayaIndia/WhyBhayaIndia";
-import BusinessVerticals from "@/components/BusinessVerticals/BusinessVerticals";
+import CredibilityStrip from "@/components/CredibilityStrip/CredibilityStrip";
 import CategoryShowcase from "@/components/CategoryShowcase/CategoryShowcase";
 import FeaturedProducts from "@/components/FeaturedProducts/FeaturedProducts";
-import B2BSection from "@/components/B2BSection/B2BSection";
-import SellerSection from "@/components/SellerSection/SellerSection";
-import ManufacturerSection from "@/components/ManufacturerSection/ManufacturerSection";
-import BhayaIndia2 from "@/components/BhayaIndia2/BhayaIndia2";
-import FounderStory from "@/components/FounderStory/FounderStory";
-import GalleryPreview from "@/components/GalleryPreview/GalleryPreview";
+import PromoBanner from "@/components/PromoBanner/PromoBanner";
+import ProductShelf from "@/components/ProductShelf/ProductShelf";
+import WhyBhayaIndia from "@/components/WhyBhayaIndia/WhyBhayaIndia";
+import TestimonialsSection from "@/components/Testimonials/TestimonialsSection";
 import HomeFAQ from "@/components/HomeFAQ/HomeFAQ";
-import CustomerDesk from "@/components/CustomerDesk/CustomerDesk";
+import B2BCompactBanner from "@/components/B2BCompactBanner/B2BCompactBanner";
 
 export const dynamic = "force-dynamic";
 
@@ -22,47 +18,39 @@ export default function HomePage() {
     <>
       <Header />
       <main>
-        {/* 1. Hero */}
+        {/* 1. D2C Shopping Hero */}
         <Hero />
 
-        {/* 2. Short BHAYA INDIA Introduction */}
-        <BrandStory />
+        {/* 2. Customer Trust & Value Assurances */}
+        <CredibilityStrip />
 
-        {/* 3. Why BHAYA INDIA / Trust */}
-        <WhyBhayaIndia />
-
-        {/* 4. Core Business Directions */}
-        <BusinessVerticals />
-
-        {/* 5. E-commerce / Shop */}
+        {/* 3. Featured Categories */}
         <CategoryShowcase />
+
+        {/* 4. Featured Products */}
         <FeaturedProducts />
 
-        {/* 6. B2B */}
-        <B2BSection />
+        {/* 5. Genuine Storefront Value Banner */}
+        <PromoBanner />
 
-        {/* 7. Become a Seller */}
-        <SellerSection />
+        {/* 6. New Arrivals (renders when verified new products exist) */}
+        <ProductShelf type="new-arrivals" limit={4} />
 
-        {/* 8. Manufacturer / Brand Partner */}
-        <ManufacturerSection />
+        {/* 7. Best Sellers (renders ONLY when verified bestselling data exists) */}
+        <ProductShelf type="best-sellers" limit={4} />
 
-        {/* 9. BHAYA INDIA 2.0 / Future Vision */}
-        <BhayaIndia2 />
+        {/* 8. Why Choose BHAYA INDIA */}
+        <WhyBhayaIndia />
 
-        {/* 10. Founder Story / About */}
-        <FounderStory />
+        {/* 9. Verified Testimonials Only */}
+        <TestimonialsSection />
 
-        {/* 11. Gallery */}
-        <GalleryPreview />
-
-        {/* 12. FAQ */}
+        {/* 10. Customer FAQs */}
         <HomeFAQ />
 
-        {/* 13. Customer Desk / Contact */}
-        <CustomerDesk />
+        {/* 11. Preserved Secondary B2B / Partner Access */}
+        <B2BCompactBanner />
       </main>
-      {/* 14. Footer */}
       <Footer />
     </>
   );

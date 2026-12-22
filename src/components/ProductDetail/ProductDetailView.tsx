@@ -106,8 +106,6 @@ export default function ProductDetailView({
       ? activeVariant.compareAtPrice
       : product.compareAtPrice && product.compareAtPrice > (activePrice || 0)
       ? product.compareAtPrice
-      : hasPrice
-      ? Math.round(activePrice! * 1.25)
       : null;
 
   const discount =
@@ -190,13 +188,13 @@ export default function ProductDetailView({
         parsedQty
       );
       const url = await createCheckout();
-      if (url) {
+      if (url && (url.startsWith("http://") || url.startsWith("https://"))) {
         window.location.href = url;
       } else {
-        router.push("/cart");
+        router.push("/checkout");
       }
     } catch {
-      router.push("/cart");
+      router.push("/checkout");
     } finally {
       setBuyingNow(false);
     }
@@ -620,6 +618,33 @@ export default function ProductDetailView({
                 </div>
               </div>
             )}
+
+            {/* Shipping & Return Policy Cards */}
+            <div className={styles.policyGrid}>
+              <div className={styles.policyCard}>
+                <h3 className={styles.policyTitle}>{t("shippingInfoHeading")}</h3>
+                <p className={styles.policyText}>
+                  {language === "hi"
+                    ? "हर ऑर्डर प्रेषण से पहले गुणवत्ता जांच से गुजरता है और पूरे भारत में विश्वसनीय कूरियर द्वारा भेजा जाता है। शिपिंग शुल्क चेकआउट या ऑर्डर पुष्टि पर सूचित किए जाते हैं।"
+                    : "Every order undergoes pre-dispatch quality inspection and ships across India via certified couriers with tracking updates. Applicable shipping charges are confirmed at checkout."}
+                </p>
+                <Link href="/shipping-policy" className={styles.policyLink}>
+                  {t("shippingPolicyTitle")} →
+                </Link>
+              </div>
+
+              <div className={styles.policyCard}>
+                <h3 className={styles.policyTitle}>{t("returnInfoHeading")}</h3>
+                <p className={styles.policyText}>
+                  {language === "hi"
+                    ? "परिवहन के दौरान क्षतिग्रस्त उत्पाद मिलने पर कृपया डिलीवरी के 48 घंटे के भीतर पैकेज के फोटो सहित हमारे ग्राहक डेस्क को सूचित करें।"
+                    : "In the rare event of transit damage, please document the package condition and notify our support desk within 48 hours of delivery for replacement assistance."}
+                </p>
+                <Link href="/return-policy" className={styles.policyLink}>
+                  {t("returnPolicyTitle")} →
+                </Link>
+              </div>
+            </div>
           </div>
         </div>
 

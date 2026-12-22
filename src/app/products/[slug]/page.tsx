@@ -35,12 +35,50 @@ export default async function ProductDetailPage({
 
   const settings = getSiteSettings();
   const allProducts = await getShopifyProducts();
-  const relatedProducts = allProducts
-    .filter((p) => p.id !== product.id && p.categorySlug === product.categorySlug)
-    .slice(0, 3);
+  const sameCategory = allProducts.filter(
+    (p) => p.id !== product.id && p.categorySlug === product.categorySlug
+  );
+  const additional =
+    sameCategory.length < 3
+      ? allProducts.filter(
+          (p) => p.id !== product.id && p.categorySlug !== product.categorySlug && p.isFeatured
+        )
+      : [];
+  const relatedProducts = [...sameCategory, ...additional].slice(0, 3);
+
+  const jsonLd: Record<string, unknown> = {
+    "@context": "https://schema.org",
+    "@type": "Product",
+    name: product.name,
+    description: product.description,
+    sku: product.sku,
+    image: (product.images || []).map((img) =>
+      img.startsWith("http") ? img : `https://bhayaindia.com${img}`
+    ),
+    brand: {
+      "@type": "Brand",
+      name: "BHAYA INDIA",
+    },
+  };
+
+  if (product.price !== null && product.price > 0) {
+    jsonLd.offers = {
+      "@type": "Offer",
+      priceCurrency: "INR",
+      price: product.price,
+      availability: product.inStock
+        ? "https://schema.org/InStock"
+        : "https://schema.org/OutOfStock",
+      url: `https://bhayaindia.com/products/${product.slug}`,
+    };
+  }
 
   return (
     <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
       <Header />
       <main className={styles.main}>
         <ProductDetailView

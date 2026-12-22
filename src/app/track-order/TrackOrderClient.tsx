@@ -1,18 +1,13 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Search, Truck, MessageCircle, ExternalLink } from "lucide-react";
+import { useLanguage } from "@/context/LanguageContext";
+import { siteConfig } from "@/lib/site-config";
 import type { Order } from "@/lib/types";
 import styles from "./track-order.module.css";
-
-const STEPS = [
-  { id: "placed", label: "Order Placed", minStatus: "Order Placed" },
-  { id: "processing", label: "Processing", minStatus: "Processing" },
-  { id: "shipped", label: "Shipped", minStatus: "Shipped" },
-  { id: "delivered", label: "Delivered", minStatus: "Delivered" },
-];
 
 function getStepIndex(status: string): number {
   switch (status) {
@@ -32,6 +27,7 @@ function getStepIndex(status: string): number {
 }
 
 export default function TrackOrderClient() {
+  const { language } = useLanguage();
   const searchParams = useSearchParams();
   const initialOrderId = searchParams.get("orderId") || "";
   const initialPhone = searchParams.get("phone") || "";
@@ -42,45 +38,65 @@ export default function TrackOrderClient() {
   const [error, setError] = useState("");
   const [order, setOrder] = useState<Order | null>(null);
 
-  const fetchOrder = async (searchId: string, searchPhone: string) => {
-    if (!searchId.trim() || !searchPhone.trim()) {
-      setError("Please enter both Order ID and registered Phone number.");
-      return;
-    }
+  const steps = [
+    { id: "placed", label: language === "hi" ? "ऑर्डर दर्ज" : "Order Placed" },
+    { id: "processing", label: language === "hi" ? "प्रगति पर" : "Processing" },
+    { id: "shipped", label: language === "hi" ? "भेज दिया गया" : "Shipped" },
+    { id: "delivered", label: language === "hi" ? "वितरित" : "Delivered" },
+  ];
 
-    setLoading(true);
-    setError("");
-    setOrder(null);
-
-    try {
-      const res = await fetch("/api/orders/track", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ orderId: searchId.trim(), phone: searchPhone.trim() }),
-      });
-
-      const data = await res.json();
-      if (data.success && data.order) {
-        setOrder(data.order);
-      } else {
+  const fetchOrder = useCallback(
+    async (searchId: string, searchPhone: string) => {
+      if (!searchId.trim() || !searchPhone.trim()) {
         setError(
-          data.error ||
-            "No matching order found. Please verify your Order ID and phone number, or contact BHAYA INDIA desk."
+          language === "hi"
+            ? "कृपया ऑर्डर ID और पंजीकृत मोबाइल नंबर दोनों दर्ज करें।"
+            : "Please enter both Order ID and registered Phone number."
         );
+        return;
       }
-    } catch (err) {
-      console.error("Order lookup error:", err);
-      setError("Network error while connecting to tracking desk. Please try again.");
-    } finally {
-      setLoading(false);
-    }
-  };
+
+      setLoading(true);
+      setError("");
+      setOrder(null);
+
+      try {
+        const res = await fetch("/api/orders/track", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ orderId: searchId.trim(), phone: searchPhone.trim() }),
+        });
+
+        const data = await res.json();
+        if (data.success && data.order) {
+          setOrder(data.order);
+        } else {
+          setError(
+            data.error ||
+              (language === "hi"
+                ? "कोई मेल खाता ऑर्डर नहीं मिला। कृपया विवरण जांचें या सहायता डेस्क से संपर्क करें।"
+                : "No matching order found. Please verify your Order ID and phone number, or contact our support desk.")
+          );
+        }
+      } catch (err) {
+        console.error("Order lookup error:", err);
+        setError(
+          language === "hi"
+            ? "नेटवर्क त्रुटि। कृपया पुनः प्रयास करें।"
+            : "Network error while connecting to tracking desk. Please try again."
+        );
+      } finally {
+        setLoading(false);
+      }
+    },
+    [language]
+  );
 
   useEffect(() => {
     if (initialOrderId && initialPhone) {
       fetchOrder(initialOrderId, initialPhone);
     }
-  }, [initialOrderId, initialPhone]);
+  }, [initialOrderId, initialPhone, fetchOrder]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -92,18 +108,23 @@ export default function TrackOrderClient() {
   return (
     <div className={styles.container}>
       <div className={styles.headerSection}>
-        <span className={styles.badge}>Live Tracking Desk</span>
-        <h1 className={styles.title}>Track Your Consignment</h1>
+        <span className={styles.badge}>
+          {language === "hi" ? "लाइव ऑर्डर ट्रैकिंग" : "Live Order Tracking"}
+        </span>
+        <h1 className={styles.title}>
+          {language === "hi" ? "अपना ऑर्डर ट्रैक करें" : "Track Your Order"}
+        </h1>
         <p className={styles.subtitle}>
-          Enter your Order ID and 10-digit registered mobile number to view live fulfillment milestones,
-          courier carrier details, and real-time delivery status.
+          {language === "hi"
+            ? "लाइव डिलीवरी स्थिति, कूरियर विवरण और ऑर्डर की प्रगति देखने के लिए अपना ऑर्डर ID और 10-अंकों का मोबाइल नंबर दर्ज करें।"
+            : "Enter your Order ID and 10-digit registered mobile number to view live fulfillment milestones, courier details, and delivery status."}
         </p>
       </div>
 
       <div className={styles.lookupCard}>
         <form onSubmit={handleSubmit} className={styles.lookupForm}>
           <div className={styles.fieldGroup}>
-            <label className={styles.label}>Order ID</label>
+            <label className={styles.label}>{language === "hi" ? "ऑर्डर ID" : "Order ID"}</label>
             <input
               type="text"
               required
@@ -115,7 +136,9 @@ export default function TrackOrderClient() {
           </div>
 
           <div className={styles.fieldGroup}>
-            <label className={styles.label}>Registered Phone Number</label>
+            <label className={styles.label}>
+              {language === "hi" ? "पंजीकृत मोबाइल नंबर" : "Registered Phone Number"}
+            </label>
             <input
               type="tel"
               required
@@ -128,7 +151,15 @@ export default function TrackOrderClient() {
 
           <button type="submit" disabled={loading} className={styles.submitBtn}>
             <Search size={16} />
-            <span>{loading ? "Verifying..." : "Track Order"}</span>
+            <span>
+              {loading
+                ? language === "hi"
+                  ? "जाँच हो रही है..."
+                  : "Verifying..."
+                : language === "hi"
+                ? "ऑर्डर ट्रैक करें"
+                : "Track Order"}
+            </span>
           </button>
         </form>
 
@@ -141,7 +172,10 @@ export default function TrackOrderClient() {
             <div className={styles.orderHeaderLeft}>
               <span className={styles.orderIdBadge}>{order.id}</span>
               <span className={styles.orderDate}>
-                Placed on {new Date(order.createdAt).toLocaleDateString("en-IN", { dateStyle: "long" })}
+                {language === "hi" ? "ऑर्डर तारीख:" : "Placed on"}{" "}
+                {new Date(order.createdAt).toLocaleDateString(language === "hi" ? "hi-IN" : "en-IN", {
+                  dateStyle: "long",
+                })}
               </span>
             </div>
             <span className={styles.statusTag}>{order.orderStatus}</span>
@@ -149,7 +183,7 @@ export default function TrackOrderClient() {
 
           <div className={styles.stepperContainer}>
             <div className={styles.stepper}>
-              {STEPS.map((step, idx) => {
+              {steps.map((step, idx) => {
                 const isCompleted = idx < currentStep;
                 const isActive = idx === currentStep;
                 return (
@@ -159,9 +193,7 @@ export default function TrackOrderClient() {
                       isCompleted ? styles.stepItemCompleted : isActive ? styles.stepItemActive : ""
                     }`}
                   >
-                    <div className={styles.stepDot}>
-                      {isCompleted ? "✓" : idx + 1}
-                    </div>
+                    <div className={styles.stepDot}>{isCompleted ? "✓" : idx + 1}</div>
                     <span className={styles.stepLabel}>{step.label}</span>
                   </div>
                 );
@@ -175,7 +207,7 @@ export default function TrackOrderClient() {
                 <Truck size={20} color="#123456" />
                 <div>
                   <span style={{ fontSize: "0.8rem", color: "#64748b", display: "block" }}>
-                    Logistics Partner:
+                    {language === "hi" ? "कूरियर पार्टनर:" : "Logistics Partner:"}
                   </span>
                   <span className={styles.carrierName}>{order.carrier}</span>
                   {order.trackingNumber && (
@@ -190,7 +222,7 @@ export default function TrackOrderClient() {
                   rel="noopener noreferrer"
                   className={styles.trackCarrierBtn}
                 >
-                  <span>Courier Live Tracking</span>
+                  <span>{language === "hi" ? "लाइव कूरियर ट्रैकिंग" : "Courier Live Tracking"}</span>
                   <ExternalLink size={14} />
                 </a>
               )}
@@ -199,20 +231,20 @@ export default function TrackOrderClient() {
 
           <div className={styles.detailsGrid}>
             <div className={styles.sectionBox}>
-              <h4>Consignee & Shipping Destination</h4>
-              <p style={{ fontWeight: 700, color: "var(--navy, #123456)", marginBottom: 4 }}>
+              <h4>{language === "hi" ? "ग्राहक एवं डिलीवरी पता" : "Customer & Shipping Address"}</h4>
+              <p style={{ fontWeight: 700, color: "var(--sapphire, #123456)", marginBottom: 4 }}>
                 {order.customerName}
               </p>
               <p style={{ color: "#4a5568", fontSize: "0.9rem", lineHeight: 1.5 }}>
                 {order.address}, {order.city}, {order.state} — {order.pincode}
               </p>
               <p style={{ color: "#64748b", fontSize: "0.85rem", marginTop: 6 }}>
-                Phone: {order.phone}
+                {language === "hi" ? "फोन:" : "Phone:"} {order.phone}
               </p>
             </div>
 
             <div className={styles.sectionBox}>
-              <h4>Items in Consignment</h4>
+              <h4>{language === "hi" ? "ऑर्डर किए गए उत्पाद" : "Order Items"}</h4>
               <div className={styles.itemList}>
                 {order.items.map((it, idx) => (
                   <div key={idx} className={styles.itemRow}>
@@ -223,11 +255,12 @@ export default function TrackOrderClient() {
                   </div>
                 ))}
                 <div className={styles.totalRow}>
-                  <span>Total Consignment Value:</span>
+                  <span>{language === "hi" ? "कुल राशि:" : "Total Amount:"}</span>
                   <span>₹{order.totalAmount.toLocaleString("en-IN")}</span>
                 </div>
                 <div style={{ fontSize: "0.8rem", color: "#64748b", marginTop: 4 }}>
-                  Payment Method: <strong>{order.paymentMethod}</strong> ({order.paymentStatus})
+                  {language === "hi" ? "भुगतान:" : "Payment:"} <strong>{order.paymentMethod}</strong> (
+                  {order.paymentStatus})
                 </div>
               </div>
             </div>
@@ -235,17 +268,19 @@ export default function TrackOrderClient() {
 
           <div className={styles.supportActions}>
             <span style={{ fontSize: "0.85rem", color: "#4a5568" }}>
-              Need urgent delivery assistance or bulk rescheduling?
+              {language === "hi"
+                ? "डिलीवरी सहायता के लिए हमारे ग्राहक डेस्क से जुड़ें:"
+                : "Need delivery assistance? Connect with our support desk:"}
             </span>
             <Link
-              href={`https://wa.me/918726690926?text=${encodeURIComponent(
+              href={`https://wa.me/${siteConfig.whatsapp}?text=${encodeURIComponent(
                 `Namaskar BHAYA INDIA, tracking query regarding Order ${order.id} (Phone: ${order.phone})`
               )}`}
               target="_blank"
               className={styles.supportBtn}
             >
               <MessageCircle size={16} />
-              <span>WhatsApp Priority Support</span>
+              <span>{language === "hi" ? "व्हाट्सएप सहायता" : "WhatsApp Priority Support"}</span>
             </Link>
           </div>
         </div>

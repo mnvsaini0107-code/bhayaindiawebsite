@@ -27,8 +27,6 @@ function getDomain(): string {
   );
 }
 
-import { isStandaloneMode } from "@/lib/commerce";
-
 export function isShopifyStorefrontCredentialsConfigured(): boolean {
   const domain = getDomain();
   const privateToken = process.env.SHOPIFY_STOREFRONT_ACCESS_TOKEN?.trim();
@@ -37,10 +35,7 @@ export function isShopifyStorefrontCredentialsConfigured(): boolean {
 }
 
 export function isShopifyConfigured(): boolean {
-  // If standalone commerce mode is active, runtime Storefront requests are bypassed
-  if (isStandaloneMode()) {
-    return false;
-  }
+  // Prioritize Shopify whenever valid Storefront credentials are configured
   return isShopifyStorefrontCredentialsConfigured();
 }
 

@@ -6,7 +6,9 @@ export default async function FeaturedProducts() {
   const allProducts = await getShopifyProducts();
   const settings = getSiteSettings();
   const featured = allProducts.filter((p) => p.isFeatured);
-  const displayProducts = featured.length > 0 ? featured.slice(0, 4) : allProducts.slice(0, 4);
+  const displayProducts = featured.length > 0 ? featured.slice(0, 8) : allProducts.slice(0, 8);
+
+  if (displayProducts.length === 0) return null;
 
   return (
     <FeaturedProductsClient
@@ -15,4 +17,3 @@ export default async function FeaturedProducts() {
     />
   );
 }
-

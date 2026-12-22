@@ -30,9 +30,50 @@
 .searchBarRow {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 1rem;
-  margin-bottom: 1.75rem;
+  margin-bottom: 1.5rem;
   flex-wrap: wrap;
+}
+
+.filterTabsRow {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.intentBox {
+  background: #ffffff;
+  border: 1px solid rgba(197, 160, 89, 0.25);
+  border-radius: 6px;
+  padding: 0.85rem 1.1rem;
+  margin-bottom: 1.5rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.intentLabel {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--sapphire, #123456);
+}
+
+.intentChip {
+  background: rgba(197, 160, 89, 0.12);
+  border: 1px solid rgba(197, 160, 89, 0.3);
+  color: var(--gold-dark, #a8833c);
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 0.25rem 0.7rem;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.intentChip:hover {
+  background: rgba(197, 160, 89, 0.22);
 }
 
 .searchForm {
@@ -199,6 +240,51 @@
   box-shadow: 0 1px 3px rgba(18, 52, 86, 0.06);
 }
 
+.sortWrapper {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.sortSelect {
+  padding: 0.42rem 0.75rem;
+  border: 1px solid var(--border-medium, rgba(18, 52, 86, 0.18));
+  border-radius: var(--radius-xs, 4px);
+  background: #ffffff;
+  color: var(--sapphire, #123456);
+  font-family: inherit;
+  font-size: 0.84rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.resultCountBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 1.75rem;
+  font-size: 0.875rem;
+  color: var(--text-secondary);
+}
+
+.countText {
+  color: var(--text-secondary);
+}
+
+.emptyBadge {
+  display: inline-block;
+  padding: 0.3rem 0.8rem;
+  background: rgba(197, 160, 89, 0.15);
+  color: var(--gold-dark, #a8833c);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  border-radius: 4px;
+}
+
 /* --- Results Summary --- */
 .resultsSummary {
   display: flex;
@@ -218,8 +304,8 @@
 /* --- Product Grid --- */
 .productGrid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 2rem;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1.5rem;
 }
 
 .card {
@@ -469,7 +555,13 @@
 }
 
 /* --- Responsive --- */
-@media (max-width: 1024px) {
+@media (max-width: 1200px) {
+  .productGrid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+@media (max-width: 900px) {
   .productGrid {
     grid-template-columns: repeat(2, 1fr);
     gap: 1.25rem;

@@ -5,6 +5,7 @@ import {
   addLinesToShopifyCart,
   updateShopifyCartLines,
   removeShopifyCartLines,
+  updateShopifyCartDiscountCodes,
   isShopifyConfigured,
 } from "@/lib/shopify";
 
@@ -12,17 +13,21 @@ import {
 export async function POST(req: Request) {
   try {
     const body = await req.json();
-    const { action, cartId, lines, lineIds } = body;
+    const { action, cartId, lines, lineIds, discountCodes } = body;
 
     if (!isShopifyConfigured()) {
       return NextResponse.json({
         success: true,
         isShopify: false,
-        message: "Shopify not configured; operating in local mode.",
+        message: "Shopify Storefront credentials are not yet configured.",
       });
     }
 
     switch (action) {
+      case "status": {
+        return NextResponse.json({ success: true, isShopify: true });
+      }
+
       case "create": {
         const cart = await createShopifyCart(lines);
         return NextResponse.json({ success: true, isShopify: true, cart });
@@ -59,6 +64,19 @@ export async function POST(req: Request) {
         }
         const cart = await removeShopifyCartLines(cartId, lineIds);
         return NextResponse.json({ success: true, isShopify: true, cart });
+      }
+
+      case "discount": {
+        if (!cartId || !Array.isArray(discountCodes)) {
+          return NextResponse.json({ success: false, error: "cartId and discountCodes required" }, { status: 400 });
+        }
+        const result = await updateShopifyCartDiscountCodes(cartId, discountCodes);
+        return NextResponse.json({
+          success: true,
+          isShopify: true,
+          cart: result.cart,
+          userErrors: result.userErrors,
+        });
       }
 
       default:

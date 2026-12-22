@@ -166,3 +166,61 @@ export async function verifyAdminRequest(request: Request): Promise<boolean> {
 
   return false;
 }
+
+// =========================================================
+// Customer Session Token Helpers (HMAC-SHA256 Signed Cookie)
+// =========================================================
+
+const CUSTOMER_SESSION_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
+
+export interface CustomerSessionPayload {
+  userId: string;
+  phone: string;
+}
+
+export async function createCustomerSessionToken(userId: string, phone: string): Promise<string> {
+  const timestamp = Date.now().toString();
+  const cleanPhone = phone.replace(/[^0-9]/g, "");
+  const payload = `${userId}|${cleanPhone}|${timestamp}`;
+  const signature = await computeHmacSha256Hex(`customer:${payload}`, SECRET);
+  return `${payload}|${signature}`;
+}
+
+export async function verifyCustomerSessionToken(
+  token: string | undefined | null
+): Promise<CustomerSessionPayload | null> {
+  if (!token || typeof token !== "string") return null;
+
+  const parts = token.trim().split("|");
+  if (parts.length !== 4) return null;
+
+  const [userId, phone, timestampStr, signature] = parts;
+  const timestamp = parseInt(timestampStr, 10);
+  if (!userId || !phone || isNaN(timestamp)) return null;
+
+  if (Date.now() - timestamp > CUSTOMER_SESSION_MAX_AGE_MS) {
+    return null;
+  }
+
+  const payload = `${userId}|${phone}|${timestampStr}`;
+  const expectedSignature = await computeHmacSha256Hex(`customer:${payload}`, SECRET);
+
+  if (signature.length !== expectedSignature.length) return null;
+  let diff = 0;
+  for (let i = 0; i < signature.length; i++) {
+    diff |= signature.charCodeAt(i) ^ expectedSignature.charCodeAt(i);
+  }
+  if (diff !== 0) return null;
+
+  return { userId, phone };
+}
+
+export async function verifyCustomerRequest(
+  request: Request
+): Promise<CustomerSessionPayload | null> {
+  const cookieHeader = request.headers.get("cookie") || "";
+  const match = cookieHeader.match(/(?:^|;\s*)bhaya_customer_session=([^;]+)/);
+  if (!match || !match[1]) return null;
+  const token = decodeURIComponent(match[1].trim());
+  return verifyCustomerSessionToken(token);
+}

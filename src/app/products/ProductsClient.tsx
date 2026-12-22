@@ -4,9 +4,9 @@ import { useState, useMemo } from "react";
 import Link from "next/link";
 import { useSearchParams, useRouter } from "next/navigation";
 import { useLanguage } from "@/context/LanguageContext";
-import type { BhayaShopifyProduct } from "@/lib/shopify/types";
+import type { BhayaShopifyProduct, BhayaCollection } from "@/lib/shopify/types";
+import { getLocalizedCategoryName, getLocalizedCategoryDesc } from "@/lib/shopify/utils";
 import {
-  CATEGORIES_TAXONOMY,
   findCategoryBySlug,
   findSubcategoryBySlug,
 } from "@/lib/taxonomy";
@@ -19,51 +19,154 @@ import styles from "./products.module.css";
 
 interface Props {
   allProducts: BhayaShopifyProduct[];
+  collections: BhayaCollection[];
+  bestSellerIds: string[];
   whatsappNumber: string;
 }
 
 export default function ProductsClient({
   allProducts,
+  collections,
+  bestSellerIds,
   whatsappNumber,
 }: Props) {
-  const { language } = useLanguage();
+  const { language, t } = useLanguage();
   const searchParams = useSearchParams();
   const router = useRouter();
 
   const activeCategory = searchParams.get("category") || "all";
   const activeSubcat = searchParams.get("subcat") || "";
+  const activeFilter = searchParams.get("filter") || "all"; // all | new-arrivals | best-sellers
   const searchQuery = searchParams.get("q") || "";
   const sortOption = searchParams.get("sort") || "relevance";
   const priceFilter = searchParams.get("price") || "all";
+  const inStockOnly = searchParams.get("availability") === "in-stock";
 
   const [inputQuery, setInputQuery] = useState(searchQuery);
+
+  const bestSellerSet = useMemo(() => new Set(bestSellerIds), [bestSellerIds]);
+
+  // Build real active category pills from collections + products so every product category is filterable
+  const categoryPills = useMemo(() => {
+    const counts = new Map<string, number>();
+    const metaBySlug = new Map<string, { name: string; nameHi?: string; description?: string; descriptionHi?: string }>();
+
+    for (const c of collections) {
+      metaBySlug.set(c.slug, {
+        name: c.name,
+        nameHi: c.nameHi,
+        description: c.description,
+        descriptionHi: c.descriptionHi,
+      });
+    }
+
+    for (const p of allProducts) {
+      if (p.categorySlug) {
+        counts.set(p.categorySlug, (counts.get(p.categorySlug) || 0) + 1);
+        if (!metaBySlug.has(p.categorySlug)) {
+          metaBySlug.set(p.categorySlug, {
+            name: p.category,
+            nameHi: p.categoryHi,
+          });
+        }
+      }
+    }
+
+    return Array.from(counts.entries())
+      .filter(([, count]) => count > 0)
+      .map(([slug, count]) => {
+        const meta = metaBySlug.get(slug);
+        return {
+          slug,
+          name: meta?.name || slug,
+          nameHi: meta?.nameHi,
+          description: meta?.description || "",
+          descriptionHi: meta?.descriptionHi,
+          count,
+        };
+      });
+  }, [allProducts, collections]);
+
+  const activeCollectionMeta = useMemo(() => {
+    if (activeCategory === "all") return null;
+    const direct = collections.find((c) => c.slug === activeCategory);
+    if (direct) return direct;
+    const pill = categoryPills.find((c) => c.slug === activeCategory);
+    if (pill) {
+      return {
+        id: pill.slug,
+        slug: pill.slug,
+        name: pill.name,
+        nameHi: pill.nameHi,
+        description: pill.description,
+        descriptionHi: pill.descriptionHi,
+        image: "",
+        productCount: pill.count,
+        subcategories: [],
+      } as BhayaCollection;
+    }
+    return null;
+  }, [activeCategory, collections, categoryPills]);
 
   const matchedTaxonomyCategory = activeCategory !== "all" ? findCategoryBySlug(activeCategory) : null;
   const matchedTaxonomySubcategory = activeSubcat ? findSubcategoryBySlug(activeSubcat) : null;
 
-  // Search intent analysis if search query exists
   const searchIntent = useMemo(() => {
     if (!searchQuery) return null;
     return analyzeSearchIntent(searchQuery);
   }, [searchQuery]);
 
+  const newArrivalsCount = useMemo(
+    () => allProducts.filter((p) => p.isNew).length,
+    [allProducts]
+  );
+
   const filtered = useMemo(() => {
     let list = allProducts.filter((p) => {
+      // Special Collection Filter (New Arrivals / Best Sellers)
+      if (activeFilter === "new-arrivals" && !p.isNew) {
+        return false;
+      }
+      if (activeFilter === "best-sellers" && !bestSellerSet.has(p.id)) {
+        return false;
+      }
+
+      // Availability filter
+      if (inStockOnly && !p.inStock) {
+        return false;
+      }
+
       // Category match
       let matchesCat = true;
       if (activeCategory !== "all") {
-        if (matchedTaxonomyCategory) {
+        if (p.categorySlug === activeCategory) {
+          matchesCat = true;
+        } else if (matchedTaxonomyCategory) {
           const catSlugs = new Set([
             matchedTaxonomyCategory.slug,
             ...matchedTaxonomyCategory.subcategories.map((s) => s.slug),
           ]);
+          // Broad festival mapping for garlands/malas/puja when visiting ?category=festival
+          const festivalSlugs = new Set([
+            "puja-mala",
+            "bhagwan-jaymala",
+            "large-flower-garlands",
+            "moti-mala",
+            "sherwani-mala",
+            "groom-garland",
+            "puja-samagri",
+            "wedding-marriage-items",
+            "festival-decoration",
+            "gift-items",
+          ]);
           matchesCat = Boolean(
             catSlugs.has(p.categorySlug) ||
-            p.category.toLowerCase() === matchedTaxonomyCategory.name_en.toLowerCase() ||
-            (p.categoryHi && p.categoryHi.toLowerCase() === matchedTaxonomyCategory.name_hi.toLowerCase())
+              (matchedTaxonomyCategory.slug === "festival" && festivalSlugs.has(p.categorySlug)) ||
+              p.category.toLowerCase() === matchedTaxonomyCategory.name_en.toLowerCase() ||
+              (p.categoryHi && p.categoryHi.toLowerCase() === matchedTaxonomyCategory.name_hi.toLowerCase())
           );
         } else {
-          matchesCat = p.categorySlug === activeCategory;
+          matchesCat = false;
         }
       }
 
@@ -72,13 +175,14 @@ export default function ProductsClient({
       if (activeSubcat) {
         matchesSubcat = Boolean(
           p.subcategory.toLowerCase() === activeSubcat.toLowerCase() ||
-          (p.subcategoryHi && p.subcategoryHi.toLowerCase() === activeSubcat.toLowerCase()) ||
-          (matchedTaxonomySubcategory &&
-            (p.subcategory.toLowerCase() === matchedTaxonomySubcategory.name_en.toLowerCase() ||
-              (p.subcategoryHi && p.subcategoryHi.toLowerCase() === matchedTaxonomySubcategory.name_hi.toLowerCase()) ||
-              matchedTaxonomySubcategory.searchAliases.some((alias) =>
-                p.subcategory.toLowerCase().includes(alias.toLowerCase())
-              )))
+            (p.subcategoryHi && p.subcategoryHi.toLowerCase() === activeSubcat.toLowerCase()) ||
+            (matchedTaxonomySubcategory &&
+              (p.subcategory.toLowerCase() === matchedTaxonomySubcategory.name_en.toLowerCase() ||
+                (p.subcategoryHi &&
+                  p.subcategoryHi.toLowerCase() === matchedTaxonomySubcategory.name_hi.toLowerCase()) ||
+                matchedTaxonomySubcategory.searchAliases.some((alias) =>
+                  p.subcategory.toLowerCase().includes(alias.toLowerCase())
+                )))
         );
       }
 
@@ -90,6 +194,8 @@ export default function ProductsClient({
         matchesPrice = p.price !== null && p.price >= 1000 && p.price <= 3000;
       } else if (priceFilter === "above-3000") {
         matchesPrice = p.price !== null && p.price > 3000;
+      } else if (priceFilter === "priced") {
+        matchesPrice = p.price !== null && p.price > 0;
       } else if (priceFilter === "quote") {
         matchesPrice = p.price === null;
       }
@@ -97,17 +203,21 @@ export default function ProductsClient({
       return matchesCat && matchesSubcat && matchesPrice;
     });
 
-    // If search query is present, rank with intelligent intent engine
     if (searchQuery.trim()) {
       list = scoreAndRankProducts(list, searchQuery);
     }
 
     if (sortOption === "price-low") {
-      list.sort((a, b) => (a.price || 999999) - (b.price || 999999));
+      list = [...list].sort((a, b) => (a.price ?? 999999) - (b.price ?? 999999));
     } else if (sortOption === "price-high") {
-      list.sort((a, b) => (b.price || 0) - (a.price || 0));
+      list = [...list].sort((a, b) => (b.price ?? -1) - (a.price ?? -1));
     } else if (sortOption === "newest") {
-      list.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+      list = [...list].sort((a, b) => {
+        if (a.isNew !== b.isNew) return a.isNew ? -1 : 1;
+        return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+      });
+    } else if (sortOption === "name-asc") {
+      list = [...list].sort((a, b) => a.name.localeCompare(b.name));
     }
 
     return list;
@@ -115,6 +225,9 @@ export default function ProductsClient({
     allProducts,
     activeCategory,
     activeSubcat,
+    activeFilter,
+    bestSellerSet,
+    inStockOnly,
     searchQuery,
     priceFilter,
     sortOption,
@@ -132,13 +245,48 @@ export default function ProductsClient({
     if (key === "category") {
       params.delete("subcat");
     }
-    router.push(`/products?${params.toString()}`);
+    const qs = params.toString();
+    router.push(qs ? `/products?${qs}` : "/products");
   };
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     updateParam("q", inputQuery.trim());
   };
+
+  const pageHeading =
+    activeFilter === "new-arrivals"
+      ? t("navNewArrivals")
+      : activeFilter === "best-sellers"
+      ? t("navBestSellers")
+      : activeCollectionMeta
+      ? getLocalizedCategoryName(activeCollectionMeta, language)
+      : matchedTaxonomyCategory
+      ? language === "hi"
+        ? matchedTaxonomyCategory.name_hi
+        : matchedTaxonomyCategory.name_en
+      : language === "hi"
+      ? "सभी उत्पाद खरीदें"
+      : "Shop All Products";
+
+  const pageDescription =
+    activeCollectionMeta && getLocalizedCategoryDesc(activeCollectionMeta, language)
+      ? getLocalizedCategoryDesc(activeCollectionMeta, language)
+      : matchedTaxonomyCategory
+      ? language === "hi"
+        ? matchedTaxonomyCategory.description_hi
+        : matchedTaxonomyCategory.description_en
+      : language === "hi"
+      ? "प्रामाणिक भारतीय पूजा माला, जयमाला, विवाह सामग्री, हस्तशिल्प और उपहार संग्रह — सीधे BHAYA INDIA से ऑनलाइन खरीदें।"
+      : "Browse BHAYA INDIA's curated collection of Puja Malas, Jaymalas, Wedding Essentials, Handicrafts, and Gift Items.";
+
+  const hasActiveFilters =
+    activeCategory !== "all" ||
+    activeFilter !== "all" ||
+    priceFilter !== "all" ||
+    inStockOnly ||
+    Boolean(searchQuery) ||
+    Boolean(activeSubcat);
 
   return (
     <main className={styles.main} suppressHydrationWarning>
@@ -147,29 +295,48 @@ export default function ProductsClient({
         <div className="container" suppressHydrationWarning>
           <div className="eyebrow eyebrow--gold" suppressHydrationWarning>
             <span className="eyebrow-line" />
-            {language === "hi" ? "उत्पाद सूची" : "Product Catalogue"}
+            {language === "hi" ? "BHAYA INDIA ऑनलाइन स्टोर" : "BHAYA INDIA STOREFRONT"}
           </div>
 
-          <h1 className={styles.pageTitle}>
-            {activeCategory !== "all"
-              ? (matchedTaxonomyCategory ? (language === "hi" ? matchedTaxonomyCategory.name_hi : matchedTaxonomyCategory.name_en) : activeCategory)
-              : language === "hi"
-              ? "सम्पूर्ण उत्पाद संग्रह"
-              : "The Complete Collection"}
-          </h1>
-
-          <p className={styles.pageDesc}>
-            {(matchedTaxonomyCategory ? (language === "hi" ? matchedTaxonomyCategory.description_hi : matchedTaxonomyCategory.description_en) : null) ||
-              (language === "hi"
-                ? "प्रामाणिक गुणवत्ता के साथ हस्तनिर्मित वस्त्र, एग्जीक्यूटिव स्टेशनरी, उत्सव उपहार, पैकेजिंग और थोक उत्पाद।"
-                : "Handcrafted textiles, executive stationery, festive gifting trunks, packaging and wholesale goods with authentic quality.")}
-          </p>
+          <h1 className={styles.pageTitle}>{pageHeading}</h1>
+          <p className={styles.pageDesc}>{pageDescription}</p>
         </div>
       </div>
 
       <div className="container">
-        {/* Search Products Bar */}
+        {/* Top Row: Quick Storefront Tabs + Inline Search */}
         <div className={styles.searchBarRow}>
+          <div className={styles.filterTabsRow} role="tablist" aria-label="Collection filter">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeFilter === "all"}
+              onClick={() => updateParam("filter", "all")}
+              className={`pill-control ${activeFilter === "all" ? "pill-control--active" : ""}`}
+            >
+              {t("navShopAll")} ({allProducts.length})
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeFilter === "new-arrivals"}
+              onClick={() => updateParam("filter", "new-arrivals")}
+              className={`pill-control ${activeFilter === "new-arrivals" ? "pill-control--active" : ""}`}
+            >
+              {t("navNewArrivals")} ({newArrivalsCount})
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeFilter === "best-sellers"}
+              onClick={() => updateParam("filter", "best-sellers")}
+              className={`pill-control ${activeFilter === "best-sellers" ? "pill-control--active" : ""}`}
+            >
+              {t("navBestSellers")}
+              {bestSellerIds.length > 0 ? ` (${bestSellerIds.length})` : ""}
+            </button>
+          </div>
+
           <form onSubmit={handleSearchSubmit} className={styles.searchForm}>
             <input
               type="text"
@@ -178,8 +345,8 @@ export default function ProductsClient({
               onChange={(e) => setInputQuery(e.target.value)}
               placeholder={
                 language === "hi"
-                  ? "त्योहार, करवा चौथ, पूजा सामग्री, पैकेजिंग, उत्पाद खोजें..."
-                  : "Search festival, Karwa Chauth, puja items, packaging, products..."
+                  ? "पूजा माला, जयमाला, विवाह सूप, कलश, उपहार खोजें..."
+                  : "Search Puja Mala, Jaymala, Vivah Soop, Kalash, Gifts..."
               }
               className={styles.searchInput}
               id="products-search-input"
@@ -190,93 +357,32 @@ export default function ProductsClient({
           </form>
         </div>
 
-        {/* Search Intent Suggestions Strip if query present */}
-        {searchIntent && (searchIntent.matchedCategory || searchIntent.matchedSubcategories.length > 0 || searchIntent.relatedSearches.length > 0) && (
-          <div
-            style={{
-              background: "#ffffff",
-              border: "1px solid rgba(197,160,89,0.25)",
-              borderRadius: "6px",
-              padding: "16px 20px",
-              marginBottom: "24px",
-              boxShadow: "0 2px 8px rgba(18,52,86,0.04)",
-            }}
-          >
-            {/* Matched Category & Subcategories Discovery */}
-            {searchIntent.matchedCategory && (
-              <div style={{ display: "flex", alignItems: "center", gap: "10px", flexWrap: "wrap", marginBottom: "10px" }}>
-                <span style={{ fontSize: "12px", fontWeight: 700, color: "var(--gold-dark)", textTransform: "uppercase", letterSpacing: "0.05em" }}>
-                  {language === "hi" ? "संबंधित मुख्य श्रेणी:" : "Related Category:"}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => updateParam("category", searchIntent.matchedCategory!.slug)}
-                  className="pill-control pill-control--active"
-                  style={{ fontSize: "12px", padding: "4px 12px" }}
-                >
-                  {language === "hi" ? searchIntent.matchedCategory.name_hi : searchIntent.matchedCategory.name_en} →
-                </button>
-              </div>
-            )}
-
-            {searchIntent.matchedSubcategories.length > 0 && (
-              <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap", marginBottom: "10px" }}>
-                <span style={{ fontSize: "12px", fontWeight: 700, color: "var(--sapphire)", textTransform: "uppercase", letterSpacing: "0.05em" }}>
-                  {language === "hi" ? "उप-श्रेणी सुझाव:" : "Subcategory Suggestions:"}
-                </span>
-                {searchIntent.matchedSubcategories.slice(0, 6).map((sub) => (
-                  <button
-                    key={sub.slug}
-                    type="button"
-                    onClick={() => {
-                      updateParam("category", sub.parentSlug);
-                      updateParam("subcat", sub.slug);
-                    }}
-                    className="pill-control"
-                    style={{ fontSize: "12px", padding: "4px 10px" }}
-                  >
-                    {language === "hi" ? sub.name_hi : sub.name_en}
-                  </button>
-                ))}
-              </div>
-            )}
-
-            {/* Related Searches */}
-            {searchIntent.relatedSearches.length > 0 && (
-              <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
-                <span style={{ fontSize: "12px", fontWeight: 600, color: "var(--gray-600)" }}>
-                  {language === "hi" ? "संबंधित खोजें:" : "Related Searches:"}
-                </span>
-                {searchIntent.relatedSearches.map((term, i) => (
-                  <button
-                    key={i}
-                    type="button"
-                    onClick={() => {
-                      setInputQuery(term);
-                      updateParam("q", term);
-                    }}
-                    style={{
-                      background: "rgba(197,160,89,0.1)",
-                      border: "1px solid rgba(197,160,89,0.25)",
-                      color: "var(--gold-dark)",
-                      fontSize: "12px",
-                      padding: "3px 10px",
-                      borderRadius: "16px",
-                      cursor: "pointer",
-                    }}
-                  >
-                    {term}
-                  </button>
-                ))}
-              </div>
-            )}
+        {/* Search Intent Suggestions Strip */}
+        {searchIntent && searchIntent.relatedSearches.length > 0 && (
+          <div className={styles.intentBox}>
+            <span className={styles.intentLabel}>
+              {language === "hi" ? "संबंधित खोजें:" : "Related Searches:"}
+            </span>
+            {searchIntent.relatedSearches.map((term, i) => (
+              <button
+                key={i}
+                type="button"
+                onClick={() => {
+                  setInputQuery(term);
+                  updateParam("q", term);
+                }}
+                className={styles.intentChip}
+              >
+                {term}
+              </button>
+            ))}
           </div>
         )}
 
-        {/* 8 Primary Business Category Pills */}
-        <div className={styles.filterSection}>
+        {/* Active Product Categories Pills */}
+        <div id="categories" className={styles.filterSection}>
           <div className={styles.filterLabel}>
-            {language === "hi" ? "व्यावसायिक श्रेणियाँ:" : "Core Categories:"}
+            {language === "hi" ? "श्रेणियाँ:" : "Categories:"}
           </div>
           <div className={styles.pillsRow}>
             <button
@@ -288,77 +394,25 @@ export default function ProductsClient({
               {language === "hi" ? "सभी श्रेणियाँ" : "All Categories"} ({allProducts.length})
             </button>
 
-            {CATEGORIES_TAXONOMY.map((cat) => {
-              // Dynamic product count calculated from actual catalog
-              const count = allProducts.filter((p) => {
-                const subSlugs = new Set([cat.slug, ...cat.subcategories.map((s) => s.slug)]);
-                return (
-                  subSlugs.has(p.categorySlug) ||
-                  p.category.toLowerCase() === cat.name_en.toLowerCase() ||
-                  (p.categoryHi && p.categoryHi.toLowerCase() === cat.name_hi.toLowerCase())
-                );
-              }).length;
-
+            {categoryPills.map((cat) => {
+              const label = language === "hi" && cat.nameHi ? cat.nameHi : cat.name;
               return (
                 <button
-                  key={cat.id}
+                  key={cat.slug}
                   type="button"
                   onClick={() => updateParam("category", cat.slug)}
                   className={`pill-control ${activeCategory === cat.slug ? "pill-control--active" : ""}`}
                   id={`filter-pill-${cat.slug}`}
                 >
-                  {language === "hi" ? cat.name_hi : cat.name_en} ({count})
+                  {label} ({cat.count})
                 </button>
               );
             })}
           </div>
         </div>
 
-        {/* Sub-category Pills (Shown when a category is selected) */}
-        {matchedTaxonomyCategory && matchedTaxonomyCategory.subcategories.length > 0 && (
-          <div className={styles.filterSection} style={{ marginTop: "-0.5rem" }}>
-            <div className={styles.filterLabel}>
-              {language === "hi" ? "उप-श्रेणी:" : "Sub-Category:"}
-            </div>
-            <div className={styles.pillsRow}>
-              <button
-                type="button"
-                onClick={() => updateParam("subcat", "")}
-                className={`pill-control ${!activeSubcat ? "pill-control--active" : ""}`}
-              >
-                {language === "hi"
-                  ? `सभी ${matchedTaxonomyCategory.name_hi}`
-                  : `All ${matchedTaxonomyCategory.name_en}`}
-              </button>
-              {matchedTaxonomyCategory.subcategories.map((sub) => {
-                const isSelected =
-                  activeSubcat.toLowerCase() === sub.slug.toLowerCase() ||
-                  activeSubcat.toLowerCase() === sub.name_en.toLowerCase();
-
-                return (
-                  <button
-                    key={sub.id}
-                    type="button"
-                    onClick={() => updateParam("subcat", sub.slug)}
-                    className={`pill-control ${isSelected ? "pill-control--active" : ""}`}
-                    id={`filter-subcat-${sub.slug}`}
-                  >
-                    {language === "hi" ? sub.name_hi : sub.name_en}
-                    {sub.status === "coming_soon" && (
-                      <span style={{ fontSize: "10px", marginLeft: "4px", opacity: 0.7 }}>
-                        ({language === "hi" ? "शीघ्र" : "Soon"})
-                      </span>
-                    )}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        )}
-
-        {/* Sub-Bar: Price Slabs & Sorting Toolbar */}
+        {/* Sub-Bar: Price Slabs, Availability & Sorting Toolbar */}
         <div className={styles.toolbarRow}>
-          {/* Price Slabs */}
           <div className={styles.pricePillsRow}>
             <span className={styles.subFilterLabel}>
               {language === "hi" ? "मूल्य:" : "Price:"}
@@ -369,6 +423,13 @@ export default function ProductsClient({
               className={`${styles.pricePill} ${priceFilter === "all" ? styles.pricePillActive : ""}`}
             >
               {language === "hi" ? "सभी" : "All"}
+            </button>
+            <button
+              type="button"
+              onClick={() => updateParam("price", "priced")}
+              className={`${styles.pricePill} ${priceFilter === "priced" ? styles.pricePillActive : ""}`}
+            >
+              {language === "hi" ? "सीधी खरीद" : "Ready to Buy"}
             </button>
             <button
               type="button"
@@ -396,11 +457,19 @@ export default function ProductsClient({
               onClick={() => updateParam("price", "quote")}
               className={`${styles.pricePill} ${priceFilter === "quote" ? styles.pricePillActive : ""}`}
             >
-              {language === "hi" ? "कोटेशन/थोक" : "Wholesale Quote"}
+              {language === "hi" ? "कस्टम कोट" : "Custom Quote"}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => updateParam("availability", inStockOnly ? "all" : "in-stock")}
+              className={`${styles.pricePill} ${inStockOnly ? styles.pricePillActive : ""}`}
+            >
+              {inStockOnly ? "✓ " : ""}
+              {t("inStockOnly")}
             </button>
           </div>
 
-          {/* Sort Selector */}
           <div className={styles.sortWrapper}>
             <label htmlFor="sort-select" className={styles.subFilterLabel}>
               {language === "hi" ? "क्रम:" : "Sort:"}
@@ -412,9 +481,10 @@ export default function ProductsClient({
               className={styles.sortSelect}
             >
               <option value="relevance">{language === "hi" ? "प्रासंगिकता" : "Relevance"}</option>
-              <option value="price-low">{language === "hi" ? "मूल्य: कम से ज्यादा" : "Price: Low to High"}</option>
-              <option value="price-high">{language === "hi" ? "मूल्य: ज्यादा से कम" : "Price: High to Low"}</option>
+              <option value="price-low">{language === "hi" ? "मूल्य: कम से अधिक" : "Price: Low to High"}</option>
+              <option value="price-high">{language === "hi" ? "मूल्य: अधिक से कम" : "Price: High to Low"}</option>
               <option value="newest">{language === "hi" ? "नवीनतम उत्पाद" : "Newest Arrivals"}</option>
+              <option value="name-asc">{language === "hi" ? "नाम: A – Z" : "Name: A – Z"}</option>
             </select>
           </div>
         </div>
@@ -429,13 +499,13 @@ export default function ProductsClient({
               </>
             ) : (
               <>
-                Showing <strong>{filtered.length}</strong> products
+                Showing <strong>{filtered.length}</strong> product{filtered.length === 1 ? "" : "s"}
                 {searchQuery && <> for &ldquo;{searchQuery}&rdquo;</>}
               </>
             )}
           </span>
 
-          {(activeCategory !== "all" || priceFilter !== "all" || searchQuery || activeSubcat) && (
+          {hasActiveFilters && (
             <button
               type="button"
               onClick={() => {
@@ -452,37 +522,34 @@ export default function ProductsClient({
         {/* Product Grid / Empty State */}
         {filtered.length === 0 ? (
           <div className={styles.emptyState}>
-            <span
-              style={{
-                display: "inline-block",
-                padding: "4px 12px",
-                background: "rgba(197,160,89,0.15)",
-                color: "var(--gold)",
-                fontSize: "12px",
-                fontWeight: 700,
-                letterSpacing: "0.1em",
-                textTransform: "uppercase",
-                borderRadius: "2px",
-                marginBottom: "16px",
-              }}
-            >
-              {language === "hi" ? "शीघ्र उपलब्ध • Coming Soon" : "Coming Soon"}
+            <span className={styles.emptyBadge}>
+              {activeFilter === "best-sellers"
+                ? language === "hi"
+                  ? "सत्यापित बिक्री डेटा लंबित"
+                  : "Verified Sales Data In Progress"
+                : language === "hi"
+                ? "कोई मिलान नहीं"
+                : "No Matching Products"}
             </span>
             <p className={styles.emptyTitle}>
-              {matchedTaxonomyCategory || matchedTaxonomySubcategory
+              {activeFilter === "best-sellers"
                 ? language === "hi"
-                  ? "उत्पाद जल्द आ रहे हैं — Products Coming Soon"
-                  : "Products Coming Soon"
+                  ? "सर्वाधिक लोकप्रिय सूची सत्यापित ऑर्डरों के आधार पर अपडेट होगी"
+                  : "Best Sellers will populate automatically from verified orders"
                 : language === "hi"
-                ? "कोई उत्पाद नहीं मिला"
-                : "No matching products found"}
+                ? "इस फ़िल्टर से मेल खाने वाला कोई उत्पाद नहीं मिला"
+                : "No products matched your current filters"}
             </p>
             <p className={styles.emptySubtitle}>
-              {language === "hi"
-                ? "हमारी टीम इस श्रेणी के लिए प्रमाणित भारतीय उत्पादों को तेजी से कैटलॉग में जोड़ रही है। किसी विशेष थोक या कस्टम आवश्यकता के लिए संपर्क करें।"
-                : "Our merchant team is actively onboarding certified authentic Indian products for this category. Enquire directly for wholesale or custom requirements."}
+              {activeFilter === "best-sellers"
+                ? language === "hi"
+                  ? "हम कभी भी नकली बेस्टसेलर बैज नहीं दिखाते। तब तक हमारे चुनिंदा और नवीनतम उत्पाद देखें।"
+                  : "We never fabricate bestseller rankings. Explore our full curated catalogue or latest arrivals below."
+                : language === "hi"
+                ? "कृपया फ़िल्टर बदलें, सभी श्रेणियाँ देखें, या किसी विशेष उत्पाद के लिए हमसे संपर्क करें।"
+                : "Try adjusting your search or filters, browse all categories, or reach out to our team for a custom requirement."}
             </p>
-            <div style={{ display: "flex", gap: "12px", justifyContent: "center", flexWrap: "wrap", marginTop: "16px" }}>
+            <div style={{ display: "flex", gap: "12px", justifyContent: "center", flexWrap: "wrap", marginTop: "8px" }}>
               <button
                 type="button"
                 onClick={() => {
@@ -491,10 +558,10 @@ export default function ProductsClient({
                 }}
                 className="btn btn-primary"
               >
-                {language === "hi" ? "सभी श्रेणियाँ देखें" : "View All Categories"}
+                {language === "hi" ? "सभी उत्पाद देखें" : "View All Products"}
               </button>
               <Link href="/contact" className="btn btn-secondary">
-                {language === "hi" ? "कस्टम कोटेशन मांगें" : "Request Custom Quote"}
+                {language === "hi" ? "संपर्क करें" : "Contact Support"}
               </Link>
             </div>
           </div>

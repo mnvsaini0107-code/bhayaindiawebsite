@@ -181,7 +181,7 @@ export default function ProductCard({
           </Link>
         </h3>
 
-        {/* Pricing Row */}
+        {/* Pricing & Availability Row */}
         <div className={styles.priceRow}>
           {hasPrice ? (
             <div className={styles.priceWrap}>
@@ -199,6 +199,17 @@ export default function ProductCard({
               {t("customQuoteWholesale")}
             </span>
           )}
+          <span
+            style={{
+              display: "inline-block",
+              marginTop: "0.25rem",
+              fontSize: "0.7rem",
+              fontWeight: 600,
+              color: product.inStock ? "#2E7D32" : "#C62828",
+            }}
+          >
+            {product.inStock ? `● ${t("inStock")}` : `● ${t("outOfStock")}`}
+          </span>
         </div>
 
         {/* Aligned Actions: View Details + Add to Bag / WhatsApp */}

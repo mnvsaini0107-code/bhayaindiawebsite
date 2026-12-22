@@ -5,44 +5,127 @@ import {
   addUserAddress,
   deleteUserAddress,
 } from "@/lib/db";
+import {
+  createCustomerSessionToken,
+  verifyCustomerRequest,
+  checkRateLimit,
+  recordRateLimitAttempt,
+} from "@/lib/auth";
+import type { CustomerUser } from "@/lib/types";
+
+function sanitizeUser(user: CustomerUser) {
+  return {
+    id: user.id,
+    name: user.name,
+    phone: user.phone,
+    email: user.email || "",
+    addresses: user.addresses || [],
+    createdAt: user.createdAt,
+  };
+}
+
+async function attachCustomerSessionCookie(response: NextResponse, user: CustomerUser) {
+  const token = await createCustomerSessionToken(user.id, user.phone);
+  response.cookies.set("bhaya_customer_session", token, {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    path: "/",
+    maxAge: 7 * 24 * 60 * 60,
+  });
+  return response;
+}
+
+export async function GET(req: Request) {
+  try {
+    const session = await verifyCustomerRequest(req);
+    if (!session) {
+      return NextResponse.json({ success: false, user: null }, { status: 401 });
+    }
+    const user = getUserByPhoneOrEmail(session.phone);
+    if (!user || user.id !== session.userId) {
+      return NextResponse.json({ success: false, user: null }, { status: 401 });
+    }
+    return NextResponse.json({ success: true, user: sanitizeUser(user) });
+  } catch (err) {
+    console.error("GET /api/auth/customer error:", err);
+    return NextResponse.json({ success: false, error: "Session check failed." }, { status: 500 });
+  }
+}
 
 export async function POST(req: Request) {
   try {
     const body = await req.json();
     const { action } = body;
 
+    if (action === "logout") {
+      const res = NextResponse.json({ success: true });
+      res.cookies.delete("bhaya_customer_session");
+      return res;
+    }
+
+    const forwardedFor = req.headers.get("x-forwarded-for") || "local";
+    const clientIp = forwardedFor.split(",")[0].trim();
+
     if (action === "register") {
-      const { name, phone, email, password } = body;
-      if (!name || !phone) {
-        return NextResponse.json({ success: false, error: "Name and phone number are required." }, { status: 400 });
+      const rateCheck = checkRateLimit(`cust-reg:${clientIp}`, 15, 10 * 60 * 1000);
+      if (rateCheck.limited) {
+        return NextResponse.json(
+          { success: false, error: `Too many requests. Please wait ${rateCheck.retryAfterSeconds}s.` },
+          { status: 429 }
+        );
+      }
+      recordRateLimitAttempt(`cust-reg:${clientIp}`, 15, 10 * 60 * 1000);
+
+      const { name, phone, email } = body;
+      const cleanPhone = String(phone || "").replace(/[^0-9]/g, "");
+      if (!name || cleanPhone.length < 10) {
+        return NextResponse.json(
+          { success: false, error: "Full name and a valid 10-digit mobile number are required." },
+          { status: 400 }
+        );
       }
 
-      const existing = getUserByPhoneOrEmail(phone);
+      const existing = getUserByPhoneOrEmail(cleanPhone);
       if (existing) {
-        return NextResponse.json({ success: false, error: "An account with this phone number already exists. Please sign in." }, { status: 400 });
+        return NextResponse.json(
+          { success: false, error: "An account with this mobile number already exists. Please sign in." },
+          { status: 400 }
+        );
       }
 
       const newUser = saveUser({
-        name,
-        phone,
-        email: email || "",
-        password: password || "",
+        name: String(name).trim().slice(0, 120),
+        phone: cleanPhone,
+        email: String(email || "").trim().slice(0, 150),
         addresses: [],
       });
 
-      return NextResponse.json({ success: true, user: newUser });
+      const res = NextResponse.json({ success: true, user: sanitizeUser(newUser) });
+      return attachCustomerSessionCookie(res, newUser);
     }
 
     if (action === "login") {
+      const rateCheck = checkRateLimit(`cust-login:${clientIp}`, 20, 10 * 60 * 1000);
+      if (rateCheck.limited) {
+        return NextResponse.json(
+          { success: false, error: `Too many login attempts. Please wait ${rateCheck.retryAfterSeconds}s.` },
+          { status: 429 }
+        );
+      }
+      recordRateLimitAttempt(`cust-login:${clientIp}`, 20, 10 * 60 * 1000);
+
       const { identifier } = body;
       if (!identifier) {
-        return NextResponse.json({ success: false, error: "Phone number or email is required." }, { status: 400 });
+        return NextResponse.json(
+          { success: false, error: "Registered mobile number or email is required." },
+          { status: 400 }
+        );
       }
 
-      let user = getUserByPhoneOrEmail(identifier);
+      let user = getUserByPhoneOrEmail(String(identifier).trim());
       if (!user) {
-        // Auto-provision customer profile for first-time phone lookup
-        const cleanPhone = identifier.replace(/[^0-9]/g, "");
+        const cleanPhone = String(identifier).replace(/[^0-9]/g, "");
         if (cleanPhone.length >= 10) {
           user = saveUser({
             name: "Customer",
@@ -51,47 +134,67 @@ export async function POST(req: Request) {
             addresses: [],
           });
         } else {
-          return NextResponse.json({ success: false, error: "Account not found. Please register first." }, { status: 404 });
+          return NextResponse.json(
+            { success: false, error: "Account not found. Please register with a 10-digit mobile number." },
+            { status: 404 }
+          );
         }
       }
 
-      return NextResponse.json({ success: true, user });
+      const res = NextResponse.json({ success: true, user: sanitizeUser(user) });
+      return attachCustomerSessionCookie(res, user);
+    }
+
+    // All mutating profile/address operations require a valid signed customer session
+    const session = await verifyCustomerRequest(req);
+    if (!session) {
+      return NextResponse.json(
+        { success: false, error: "Please sign in to manage your account." },
+        { status: 401 }
+      );
     }
 
     if (action === "add_address") {
-      const { userId, address } = body;
-      if (!userId || !address) {
-        return NextResponse.json({ success: false, error: "Invalid address payload." }, { status: 400 });
+      const { address } = body;
+      if (!address || !address.street || !address.city || !address.pincode) {
+        return NextResponse.json({ success: false, error: "Complete address details are required." }, { status: 400 });
       }
 
-      const updated = addUserAddress(userId, address);
+      const updated = addUserAddress(session.userId, address);
       if (!updated) {
         return NextResponse.json({ success: false, error: "User not found." }, { status: 404 });
       }
 
-      return NextResponse.json({ success: true, user: updated });
+      return NextResponse.json({ success: true, user: sanitizeUser(updated) });
     }
 
     if (action === "delete_address") {
-      const { userId, addressId } = body;
-      if (!userId || !addressId) {
+      const { addressId } = body;
+      if (!addressId) {
         return NextResponse.json({ success: false, error: "Invalid address ID." }, { status: 400 });
       }
 
-      const updated = deleteUserAddress(userId, addressId);
-      return NextResponse.json({ success: true, user: updated });
+      const updated = deleteUserAddress(session.userId, String(addressId));
+      if (!updated) {
+        return NextResponse.json({ success: false, error: "User not found." }, { status: 404 });
+      }
+      return NextResponse.json({ success: true, user: sanitizeUser(updated) });
     }
 
     if (action === "update_profile") {
-      const { userId, name, email } = body;
-      const user = saveUser({
-        id: userId,
-        name,
-        email,
-        phone: body.phone,
-        addresses: body.addresses || [],
+      const existing = getUserByPhoneOrEmail(session.phone);
+      if (!existing || existing.id !== session.userId) {
+        return NextResponse.json({ success: false, error: "User not found." }, { status: 404 });
+      }
+
+      const updated = saveUser({
+        id: existing.id,
+        name: String(body.name || existing.name).trim().slice(0, 120),
+        email: String(body.email ?? existing.email ?? "").trim().slice(0, 150),
+        phone: existing.phone,
+        addresses: existing.addresses || [],
       });
-      return NextResponse.json({ success: true, user });
+      return NextResponse.json({ success: true, user: sanitizeUser(updated) });
     }
 
     return NextResponse.json({ success: false, error: "Invalid action." }, { status: 400 });

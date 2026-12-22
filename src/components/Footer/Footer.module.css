@@ -6,8 +6,8 @@
 
 .footerGrid {
   display: grid;
-  grid-template-columns: 1.6fr 1fr 1fr 1.2fr;
-  gap: var(--space-12);
+  grid-template-columns: 1.45fr 1fr 1fr 1fr 1.15fr;
+  gap: var(--space-10);
   padding-bottom: var(--space-16);
   border-bottom: 1px solid rgba(197, 160, 89, 0.15);
 }
@@ -190,7 +190,9 @@
 
 .legalLinks {
   display: flex;
-  gap: var(--space-5);
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: center;
 }
 
 .legalLink {
@@ -204,14 +206,21 @@
 }
 
 /* --- Responsive --- */
-@media (max-width: 1024px) {
+@media (max-width: 1180px) {
   .footerGrid {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(3, 1fr);
     gap: var(--space-10);
   }
 }
 
-@media (max-width: 600px) {
+@media (max-width: 820px) {
+  .footerGrid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: var(--space-8);
+  }
+}
+
+@media (max-width: 560px) {
   .footerGrid {
     grid-template-columns: 1fr;
     gap: var(--space-8);

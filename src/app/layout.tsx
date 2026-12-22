@@ -15,22 +15,23 @@ const plusJakartaSans = Plus_Jakarta_Sans({
 
 export const metadata: Metadata = {
   title: {
-    default: "BHAYA INDIA — जहाँ भाया, वहाँ भरोसा",
+    default: "BHAYA INDIA — Online Store | जहाँ भाया, वहाँ भरोसा",
     template: "%s | BHAYA INDIA",
   },
   description:
-    "BHAYA INDIA is an Indian Business & E-commerce Platform connecting customers, local businesses and manufacturers on a trusted digital platform.",
+    "Shop authentic Indian Puja Malas, Bhagwan Jaymalas, Festive Garlands, Wedding Essentials, Handicrafts, and Gift Items online directly from BHAYA INDIA.",
   keywords: [
     "Bhaya India",
-    "Indian products",
-    "business platform",
-    "textiles",
-    "gift hampers",
-    "wholesale",
     "online shopping India",
+    "Puja Mala",
+    "Bhagwan Jaymala",
+    "Wedding Essentials",
+    "Festive Garlands",
+    "Indian Handicrafts",
+    "D2C Indian store",
   ],
   openGraph: {
-    siteName: "Bhaya India",
+    siteName: "BHAYA INDIA",
     type: "website",
     locale: "en_IN",
   },

@@ -3,61 +3,75 @@
 import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { useRouter } from "next/navigation";
+import { useRouter, usePathname } from "next/navigation";
 import styles from "./Header.module.css";
 import { useCart } from "@/context/CartContext";
 import { useLanguage, IndianLanguageCode } from "@/context/LanguageContext";
-import EnquiryModal from "@/components/EnquiryModal/EnquiryModal";
 import type { SearchSuggestionItem } from "@/lib/search/types";
 
 export default function Header() {
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [enquiryOpen, setEnquiryOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [suggestions, setSuggestions] = useState<SearchSuggestionItem[]>([]);
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [selectedIndex, setSelectedIndex] = useState(-1);
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
+  const [categoriesDropdownOpen, setCategoriesDropdownOpen] = useState(false);
+  const [langDropdownOpen, setLangDropdownOpen] = useState(false);
+
   const searchContainerRef = useRef<HTMLDivElement>(null);
   const mobileSearchRef = useRef<HTMLDivElement>(null);
+  const langDropdownRef = useRef<HTMLDivElement>(null);
+  const categoriesDropdownRef = useRef<HTMLDivElement>(null);
   const searchDebounceRef = useRef<NodeJS.Timeout | null>(null);
 
   const router = useRouter();
+  const pathname = usePathname();
   const { totalCount } = useCart();
   const { locale, language, selectLanguage, availableLanguages, t } = useLanguage();
 
-  const [langDropdownOpen, setLangDropdownOpen] = useState(false);
-  const langDropdownRef = useRef<HTMLDivElement>(null);
-
-  const navLinks = [
+  // Primary D2C Navigation
+  const primaryNavLinks = [
     { label: t("navHome"), href: "/" },
+    { label: t("navShopAll"), href: "/products" },
+    { label: t("navCategories"), href: "/products#categories", hasDropdown: true },
+    { label: t("navNewArrivals"), href: "/products?filter=new-arrivals" },
+    { label: t("navBestSellers"), href: "/products?filter=best-sellers" },
     { label: t("navAbout"), href: "/about" },
-    { label: language === "hi" ? "संस्थापक प्रोफ़ाइल" : "Founder Profile", href: "/founder-profile" },
-    { label: language === "hi" ? "दुकान" : "Shop", href: "/products" },
-    { label: "B2B / " + (language === "hi" ? "थोक" : "Wholesale"), href: "/wholesale" },
-    { label: t("catLogistics"), href: "/services" },
-    { label: language === "hi" ? "भाया इंडिया पर बेचें" : "Sell on Bhaya India", href: "/become-a-seller" },
-    { label: language === "hi" ? "पार्टनर बनें" : "Become a Partner", href: "/manufacturers" },
-    { label: "BHAYA INDIA 2.0", href: "/bhaya-india-2" },
-    { label: language === "hi" ? "ऑर्डर ट्रैक करें" : "Track Order", href: "/track-order" },
-    { label: t("navContact"), href: "/contact" },
+    { label: t("navContactUs"), href: "/contact" },
   ];
 
-  const categoryLinks = [
-    { label: t("catFestival"), href: "/products?category=festival" },
-    { label: t("catRetail"), href: "/products?category=retail" },
-    { label: t("catAgro"), href: "/products?category=agro" },
-    { label: t("catManufacturing"), href: "/products?category=manufacturing" },
-    { label: t("catLogistics"), href: "/services" },
-    { label: t("catExports"), href: "/wholesale" },
-    { label: t("catEcommerce"), href: "/products" },
-    { label: t("catPackaging"), href: "/products?category=packaging" },
+  // Active D2C Product Categories matching verified catalog
+  const categoryMenuItems = [
+    { label: language === "hi" ? "पूजा माला" : "Puja Mala", href: "/products?category=puja-mala" },
+    { label: language === "hi" ? "भगवान जयमाला" : "Bhagwan Jaymala", href: "/products?category=bhagwan-jaymala" },
+    { label: language === "hi" ? "भव्य पुष्प मालाएं" : "Large Flower Garlands", href: "/products?category=large-flower-garlands" },
+    { label: language === "hi" ? "मोती माला" : "Moti Mala", href: "/products?category=moti-mala" },
+    { label: language === "hi" ? "शेरवानी माला" : "Sherwani Mala", href: "/products?category=sherwani-mala" },
+    { label: language === "hi" ? "दूल्हा हार" : "Groom Garland", href: "/products?category=groom-garland" },
+    { label: t("catPujaSamagri"), href: "/products?category=puja-samagri" },
+    { label: t("catWeddingMarriage"), href: "/products?category=wedding-marriage-items" },
+    { label: t("catHandicraft"), href: "/products?category=handicraft" },
+    { label: t("catHomeDecoration"), href: "/products?category=home-decoration" },
+    { label: t("catGiftItems"), href: "/products?category=gift-items" },
+    { label: t("catHouseholdProducts"), href: "/products?category=household-products" },
+  ];
+
+  // Secondary B2B & Partner links (kept accessible in drawer & secondary menu, not dominating D2C)
+  const secondaryBusinessLinks = [
+    { label: t("navWholesale"), href: "/wholesale" },
+    { label: t("navSeller"), href: "/become-a-seller" },
+    { label: t("navManufacturer"), href: "/manufacturers" },
+    { label: t("navServices"), href: "/services" },
+    { label: t("navBhaya2"), href: "/bhaya-india-2" },
+    { label: t("navTrackOrder"), href: "/track-order" },
+    { label: t("navFaq"), href: "/faq" },
   ];
 
   const searchPlaceholder =
     language === "hi"
-      ? "उत्पाद खोजें..."
-      : "Search Products...";
+      ? "पूजा माला, जयमाला, विवाह सामग्री, उपहार खोजें..."
+      : "Search Puja Mala, Jaymala, Wedding Sets, Gifts...";
 
   useEffect(() => {
     if (mobileOpen) {
@@ -70,7 +84,6 @@ export default function Header() {
     };
   }, [mobileOpen]);
 
-  // Click outside to close language dropdown and search suggestions
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
       const target = event.target as Node;
@@ -80,8 +93,8 @@ export default function Header() {
       if (searchContainerRef.current && !searchContainerRef.current.contains(target)) {
         setShowSuggestions(false);
       }
-      if (mobileSearchRef.current && !mobileSearchRef.current.contains(target)) {
-        // keep open unless tapped outside header
+      if (categoriesDropdownRef.current && !categoriesDropdownRef.current.contains(target)) {
+        setCategoriesDropdownOpen(false);
       }
     }
     document.addEventListener("mousedown", handleClickOutside);
@@ -90,7 +103,6 @@ export default function Header() {
     };
   }, []);
 
-  // Debounced search suggestions fetch
   useEffect(() => {
     if (!searchQuery.trim()) {
       setSuggestions([]);
@@ -135,7 +147,7 @@ export default function Header() {
       return;
     }
     if (searchQuery.trim()) {
-      router.push(`/search?q=${encodeURIComponent(searchQuery.trim())}`);
+      router.push(`/products?q=${encodeURIComponent(searchQuery.trim())}`);
       setMobileOpen(false);
       setMobileSearchOpen(false);
     }
@@ -167,6 +179,11 @@ export default function Header() {
     }
   };
 
+  const isActiveLink = (href: string) => {
+    if (href === "/") return pathname === "/";
+    return pathname === href.split("?")[0].split("#")[0];
+  };
+
   return (
     <>
       <header className={styles.header}>
@@ -181,24 +198,24 @@ export default function Header() {
                   alt="BHAYA INDIA Logo"
                   width={44}
                   height={44}
-                  className={styles.logoImage}
+                  className={styles.logoImg}
                   priority
                 />
-                <div className={styles.brandText}>
-                  <span className={styles.brandTitle}>
-                    BHAYA <span className={styles.brandTitleAccent}>INDIA</span>
+                <div className={styles.logoBrand}>
+                  <span className={styles.logoName}>
+                    BHAYA <span className={styles.logoNameAccent}>INDIA</span>
                   </span>
-                  <span className={`${styles.brandTagline} font-devanagari`}>
+                  <span className={`${styles.logoTagline} font-devanagari`}>
                     जहाँ भाया, वहाँ भरोसा
                   </span>
                 </div>
               </Link>
             </div>
 
-            {/* Desktop Center: Professional Intent Search Bar */}
+            {/* Desktop Center: Product Search Bar */}
             <div className={styles.searchContainer} ref={searchContainerRef}>
-              <form onSubmit={handleSearchSubmit} className={styles.searchBar}>
-                <span className={styles.searchIconLeft}>
+              <form onSubmit={handleSearchSubmit} className={styles.searchBar} role="search">
+                <span className={styles.searchIconLeft} aria-hidden="true">
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                     <circle cx="11" cy="11" r="8" />
                     <path d="m21 21-4.35-4.35" />
@@ -215,6 +232,7 @@ export default function Header() {
                   placeholder={searchPlaceholder}
                   className={styles.searchInput}
                   id="header-inline-search-input"
+                  aria-label={t("searchPlaceholder")}
                   autoComplete="off"
                 />
                 {searchQuery.trim().length > 0 && (
@@ -289,19 +307,10 @@ export default function Header() {
                       >
                         <div className={styles.suggestionTitleGroup}>
                           <span className={styles.suggestionIcon}>
-                            {item.type === "category" || item.type === "subcategory" ? (
-                              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                <rect width="7" height="7" x="3" y="3" rx="1" />
-                                <rect width="7" height="7" x="14" y="3" rx="1" />
-                                <rect width="7" height="7" x="14" y="14" rx="1" />
-                                <rect width="7" height="7" x="3" y="14" rx="1" />
-                              </svg>
-                            ) : (
-                              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                <circle cx="11" cy="11" r="8" />
-                                <path d="m21 21-4.35-4.35" />
-                              </svg>
-                            )}
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                              <circle cx="11" cy="11" r="8" />
+                              <path d="m21 21-4.35-4.35" />
+                            </svg>
                           </span>
                           <span className={styles.suggestionText}>{item.title}</span>
                         </div>
@@ -315,16 +324,15 @@ export default function Header() {
               )}
             </div>
 
-            {/* Right Actions Cluster */}
+            {/* Right Utility Actions Cluster */}
             <div className={styles.utilActions}>
-              {/* Mobile Search Icon Button */}
+              {/* Mobile Search Toggle */}
               <button
                 type="button"
                 className={styles.mobileSearchToggleBtn}
                 onClick={() => setMobileSearchOpen((prev) => !prev)}
                 aria-label={t("searchButton")}
                 id="header-mobile-search-toggle"
-                title={language === "hi" ? "उत्पाद खोजें" : "Search Products"}
               >
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                   <circle cx="11" cy="11" r="8" />
@@ -332,7 +340,7 @@ export default function Header() {
                 </svg>
               </button>
 
-              {/* Indian Multi-Language Switcher */}
+              {/* Language Switcher (Hindi / English + Regional) */}
               <div ref={langDropdownRef} style={{ position: "relative" }}>
                 <button
                   type="button"
@@ -341,7 +349,6 @@ export default function Header() {
                   aria-label="Select Language"
                   id="header-lang-btn"
                   title="Select Language / भाषा चुनें"
-                  style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}
                 >
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
                     <circle cx="12" cy="12" r="10" />
@@ -349,14 +356,14 @@ export default function Header() {
                     <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
                   </svg>
                   <span className={styles.langOptionActive}>
-                    {locale === "hi" ? "हिन्दी" : "English"}
+                    {locale === "hi" ? "हिन्दी" : locale === "en" ? "EN" : locale.toUpperCase()}
                   </span>
                   <span style={{ fontSize: "9px", opacity: 0.6 }}>▼</span>
                 </button>
 
                 {langDropdownOpen && (
                   <div className={styles.langDropdownMenu} role="menu">
-                    <div style={{ padding: "6px 10px 8px", borderBottom: "1px solid #eee", fontSize: "11px", fontWeight: 700, color: "var(--gold-dark)" }}>
+                    <div className={styles.langDropdownHeader}>
                       SELECT LANGUAGE / भाषा चुनें
                     </div>
                     {availableLanguages.map((lang) => {
@@ -372,11 +379,7 @@ export default function Header() {
                           }}
                         >
                           <span>{lang.nativeName} ({lang.name})</span>
-                          {lang.status === "live" ? (
-                            <span className={styles.langIsoTag}>{lang.isoCode}</span>
-                          ) : (
-                            <span className={styles.langTagSoon}>Soon</span>
-                          )}
+                          <span className={styles.langIsoTag}>{lang.isoCode}</span>
                         </button>
                       );
                     })}
@@ -384,25 +387,25 @@ export default function Header() {
                 )}
               </div>
 
-              {/* Account / Login Link */}
+              {/* Customer Account Link */}
               <Link
                 href="/account"
                 className={styles.accountBtn}
-                aria-label={t("navSignInRegister")}
+                aria-label={t("navAccount")}
                 id="header-account-btn"
               >
                 <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
                   <circle cx="12" cy="7" r="4" />
                 </svg>
-                <span className={styles.accountLabel}>{t("navSignInRegister")}</span>
+                <span className={styles.accountLabel}>{t("navAccount")}</span>
               </Link>
 
-              {/* Shopping Bag Link */}
+              {/* Shopping Cart Link with Live Count */}
               <Link
                 href="/cart"
                 className={`${styles.utilBtn} ${styles.cartBtn}`}
-                aria-label={t("navCart")}
+                aria-label={`${t("navCart")} (${totalCount})`}
                 id="header-cart-btn"
                 title={t("navCart")}
               >
@@ -411,21 +414,12 @@ export default function Header() {
                   <line x1="3" y1="6" x2="21" y2="6" />
                   <path d="M16 10a4 4 0 0 1-8 0" />
                 </svg>
-                {totalCount > 0 && <span className={styles.cartCount}>{totalCount}</span>}
+                {totalCount > 0 && <span className={styles.cartCount} id="header-cart-count">{totalCount}</span>}
               </Link>
-
-              {/* Enquiry Desk CTA */}
-              <button
-                type="button"
-                className={styles.ctaEnquireBtn}
-                id="header-enquire-btn"
-                onClick={() => setEnquiryOpen(true)}
-              >
-                {t("enquireNow")}
-              </button>
 
               {/* Mobile Drawer Trigger */}
               <button
+                type="button"
                 className={styles.mobileMenuBtn}
                 onClick={() => setMobileOpen(true)}
                 aria-label={t("menu")}
@@ -484,7 +478,6 @@ export default function Header() {
                 </button>
               </form>
 
-              {/* Autocomplete Dropdown on Mobile */}
               {showSuggestions && suggestions.length > 0 && (
                 <div className={styles.suggestionsDropdown}>
                   {suggestions.slice(0, 5).map((item) => (
@@ -504,25 +497,86 @@ export default function Header() {
           )}
         </div>
 
-        {/* Category Menu Navigation Strip */}
-        <div className={styles.categoryBar}>
+        {/* Primary D2C Navigation Bar */}
+        <div className={styles.primaryNavBar}>
           <div className="container">
-            <div className={styles.categoryBarInner}>
-              <Link href="/products" className={styles.categoryAllLink}>
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-                  <line x1="3" y1="6" x2="21" y2="6" />
-                  <line x1="3" y1="12" x2="21" y2="12" />
-                  <line x1="3" y1="18" x2="21" y2="18" />
-                </svg>
-                <span>{t("navAllCategories")}</span>
-              </Link>
-              <nav className={styles.categoryNav} aria-label="Category navigation">
-                {categoryLinks.map((cat, idx) => (
-                  <Link key={idx} href={cat.href} className={styles.categoryItem}>
-                    <span className={styles.catLabel}>{cat.label}</span>
-                  </Link>
-                ))}
+            <div className={styles.primaryNavInner}>
+              <nav className={styles.primaryNav} aria-label="Primary navigation">
+                {primaryNavLinks.map((link) => {
+                  if (link.hasDropdown) {
+                    return (
+                      <div
+                        key={link.href}
+                        className={styles.navDropdownWrap}
+                        ref={categoriesDropdownRef}
+                        onMouseEnter={() => setCategoriesDropdownOpen(true)}
+                        onMouseLeave={() => setCategoriesDropdownOpen(false)}
+                      >
+                        <button
+                          type="button"
+                          className={`${styles.primaryNavLink} ${categoriesDropdownOpen ? styles.primaryNavLinkActive : ""}`}
+                          onClick={() => setCategoriesDropdownOpen((prev) => !prev)}
+                          aria-expanded={categoriesDropdownOpen}
+                          id="nav-categories-trigger"
+                        >
+                          <span>{link.label}</span>
+                          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                            <polyline points="6 9 12 15 18 9" />
+                          </svg>
+                        </button>
+
+                        {categoriesDropdownOpen && (
+                          <div className={styles.categoriesDropdown} role="menu">
+                            <div className={styles.categoriesDropdownGrid}>
+                              {categoryMenuItems.map((cat) => (
+                                <Link
+                                  key={cat.href}
+                                  href={cat.href}
+                                  className={styles.categoriesDropdownLink}
+                                  onClick={() => setCategoriesDropdownOpen(false)}
+                                >
+                                  {cat.label}
+                                </Link>
+                              ))}
+                            </div>
+                            <div className={styles.categoriesDropdownFooter}>
+                              <Link
+                                href="/products"
+                                className={styles.categoriesViewAll}
+                                onClick={() => setCategoriesDropdownOpen(false)}
+                              >
+                                {t("navShopAll")} →
+                              </Link>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  }
+
+                  const active = isActiveLink(link.href) && !link.href.includes("?");
+                  return (
+                    <Link
+                      key={link.href}
+                      href={link.href}
+                      className={`${styles.primaryNavLink} ${active ? styles.primaryNavLinkActive : ""}`}
+                    >
+                      {link.label}
+                    </Link>
+                  );
+                })}
               </nav>
+
+              {/* Subtle Secondary Utilities on Right */}
+              <div className={styles.secondaryNavLinks}>
+                <Link href="/track-order" className={styles.secondaryNavLink}>
+                  {t("navTrackOrder")}
+                </Link>
+                <span className={styles.secondarySep}>·</span>
+                <Link href="/wholesale" className={styles.secondaryNavLink}>
+                  {t("navWholesale")}
+                </Link>
+              </div>
             </div>
           </div>
         </div>
@@ -551,6 +605,7 @@ export default function Header() {
             </span>
           </div>
           <button
+            type="button"
             className={styles.drawerClose}
             onClick={() => setMobileOpen(false)}
             aria-label={t("close")}
@@ -593,59 +648,33 @@ export default function Header() {
         </form>
 
         {/* Mobile Language Switcher */}
-        <div style={{ padding: "0 1.25rem 0.75rem" }}>
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "8px", marginBottom: "8px" }}>
+        <div className={styles.mobileLangWrap}>
+          <div className={styles.mobileLangRow}>
             <button
               type="button"
-              className={`${styles.langSwitcher} ${locale === "hi" ? styles.langOptionActive : ""}`}
+              className={`${styles.mobileLangBtn} ${locale === "hi" ? styles.mobileLangBtnActive : ""}`}
               onClick={() => selectLanguage("hi")}
-              style={{ justifyContent: "center", padding: "0.5rem" }}
             >
               हिन्दी (HI)
             </button>
             <button
               type="button"
-              className={`${styles.langSwitcher} ${locale === "en" ? styles.langOptionActive : ""}`}
+              className={`${styles.mobileLangBtn} ${locale === "en" ? styles.mobileLangBtnActive : ""}`}
               onClick={() => selectLanguage("en")}
-              style={{ justifyContent: "center", padding: "0.5rem" }}
             >
               English (EN)
             </button>
           </div>
-
-          <details style={{ fontSize: "12px", color: "var(--gray-600)" }}>
-            <summary style={{ cursor: "pointer", fontWeight: 600, color: "var(--gold-dark)" }}>
-              More Indian Languages (क्षेत्रीय भाषाएँ)
-            </summary>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: "4px", marginTop: "8px" }}>
-              {availableLanguages.filter(l => l.code !== "en" && l.code !== "hi").map((lang) => (
-                <button
-                  key={lang.code}
-                  type="button"
-                  onClick={() => selectLanguage(lang.code as IndianLanguageCode)}
-                  style={{
-                    padding: "4px 8px",
-                    textAlign: "left",
-                    background: "#f4f6f8",
-                    border: "1px solid #e1e4e8",
-                    borderRadius: "4px",
-                    fontSize: "11px",
-                    cursor: "pointer",
-                  }}
-                >
-                  {lang.nativeName} <span style={{ opacity: 0.6 }}>({lang.isoCode})</span>
-                </button>
-              ))}
-            </div>
-          </details>
         </div>
 
         {/* Mobile Navigation Links */}
         <div className={styles.drawerNav}>
-          <div className={styles.drawerGroupTitle}>{t("allPieces")}</div>
-          {navLinks.map((link, idx) => (
+          <div className={styles.drawerGroupTitle}>
+            {language === "hi" ? "खरीदारी (Shop)" : "Shop"}
+          </div>
+          {primaryNavLinks.map((link) => (
             <Link
-              key={`${link.href}-${idx}`}
+              key={link.href}
               href={link.href}
               className={styles.drawerNavLink}
               onClick={() => setMobileOpen(false)}
@@ -656,18 +685,21 @@ export default function Header() {
 
           <div className={styles.drawerDivider} />
           <div className={styles.drawerGroupTitle}>{t("categoriesTitle")}</div>
-          {categoryLinks.map((cat, i) => (
+          {categoryMenuItems.map((cat) => (
             <Link
-              key={i}
+              key={cat.href}
               href={cat.href}
               className={styles.drawerCatLink}
               onClick={() => setMobileOpen(false)}
             >
-              <span>{cat.label}</span>
+              {cat.label}
             </Link>
           ))}
 
           <div className={styles.drawerDivider} />
+          <div className={styles.drawerGroupTitle}>
+            {language === "hi" ? "खाता एवं ऑर्डर" : "Account & Orders"}
+          </div>
           <Link
             href="/account"
             className={styles.drawerNavLink}
@@ -682,24 +714,32 @@ export default function Header() {
           >
             {t("navCart")} ({totalCount})
           </Link>
+
+          <div className={styles.drawerDivider} />
+          <div className={styles.drawerGroupTitle}>{t("navB2bPartners")}</div>
+          {secondaryBusinessLinks.map((link) => (
+            <Link
+              key={link.href}
+              href={link.href}
+              className={styles.drawerCatLink}
+              onClick={() => setMobileOpen(false)}
+            >
+              {link.label}
+            </Link>
+          ))}
         </div>
 
         <div className={styles.drawerActions}>
-          <button
+          <Link
+            href="/products"
             className="btn btn-primary"
             style={{ width: "100%" }}
-            onClick={() => {
-              setMobileOpen(false);
-              setEnquiryOpen(true);
-            }}
+            onClick={() => setMobileOpen(false)}
           >
-            {t("enquireNow")}
-          </button>
+            {t("heroShopNowCta")} →
+          </Link>
         </div>
       </nav>
-
-      {/* Enquiry Modal */}
-      <EnquiryModal isOpen={enquiryOpen} onClose={() => setEnquiryOpen(false)} />
     </>
   );
 }

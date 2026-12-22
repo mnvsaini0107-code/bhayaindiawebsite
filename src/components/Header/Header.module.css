@@ -506,75 +506,171 @@
   padding: 0.4rem;
 }
 
-/* --- Category Menu Strip --- */
-.categoryBar {
-  background: #FAFAFA;
+/* --- Primary D2C Navigation Bar --- */
+.primaryNavBar {
+  background: #FAF9F6;
   border-top: 1px solid rgba(18, 52, 86, 0.06);
   border-bottom: 1px solid rgba(18, 52, 86, 0.08);
-  overflow-x: auto;
+}
+
+.primaryNavInner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 46px;
+}
+
+.primaryNav {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  flex-wrap: wrap;
+}
+
+.primaryNavLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.5rem 0.85rem;
+  border-radius: 5px;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--sapphire, #123456);
+  text-decoration: none;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  transition: color 0.15s ease, background 0.15s ease;
   white-space: nowrap;
 }
 
-.categoryBarInner {
-  display: flex;
-  align-items: center;
-  gap: 1.5rem;
-  height: 44px;
+.primaryNavLink:hover {
+  color: var(--gold-dark, #a8833c);
+  background: rgba(197, 160, 89, 0.08);
 }
 
-.categoryAllLink {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
+.primaryNavLinkActive {
+  color: var(--gold-dark, #a8833c);
+  background: rgba(197, 160, 89, 0.12);
+}
+
+.navDropdownWrap {
+  position: relative;
+}
+
+.categoriesDropdown {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  width: 500px;
+  max-width: 90vw;
+  background: #ffffff;
+  border: 1px solid rgba(197, 160, 89, 0.3);
+  border-radius: 10px;
+  box-shadow: 0 16px 40px rgba(18, 52, 86, 0.16);
+  padding: 1rem;
+  z-index: 1200;
+}
+
+.categoriesDropdownGrid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.35rem;
+}
+
+.categoriesDropdownLink {
+  padding: 0.55rem 0.75rem;
+  border-radius: 6px;
   font-size: 0.85rem;
+  font-weight: 500;
+  color: var(--sapphire, #123456);
+  text-decoration: none;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.categoriesDropdownLink:hover {
+  background: rgba(197, 160, 89, 0.12);
+  color: var(--gold-dark, #a8833c);
+}
+
+.categoriesDropdownFooter {
+  margin-top: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid rgba(18, 52, 86, 0.08);
+  display: flex;
+  justify-content: flex-end;
+}
+
+.categoriesViewAll {
+  font-size: 0.82rem;
   font-weight: 700;
   color: var(--sapphire, #123456);
   text-decoration: none;
-  padding-right: 1rem;
-  border-right: 1px solid rgba(18, 52, 86, 0.12);
-  flex-shrink: 0;
 }
 
-.categoryAllLink:hover {
-  color: var(--gold, #C5A059);
+.categoriesViewAll:hover {
+  color: var(--gold-dark, #a8833c);
 }
 
-.menuIcon {
-  font-size: 1rem;
-}
-
-.categoryNav {
+.secondaryNavLinks {
   display: flex;
   align-items: center;
   gap: 0.5rem;
-}
-
-.categoryItem {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  padding: 0.35rem 0.75rem;
-  border-radius: 4px;
-  font-size: 0.82rem;
-  font-weight: 500;
-  color: #4A5B6D;
-  text-decoration: none;
-  transition: all 0.15s ease;
   flex-shrink: 0;
 }
 
-.categoryItem:hover {
-  background: #FFFFFF;
-  color: var(--sapphire, #123456);
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04);
-}
-
-.catIcon {
-  font-size: 0.95rem;
-}
-
-.catLabel {
+.secondaryNavLink {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #556B82;
+  text-decoration: none;
+  transition: color 0.15s ease;
   white-space: nowrap;
+}
+
+.secondaryNavLink:hover {
+  color: var(--sapphire, #123456);
+}
+
+.secondarySep {
+  color: rgba(18, 52, 86, 0.25);
+  font-size: 0.75rem;
+}
+
+.langDropdownHeader {
+  padding: 6px 10px 8px;
+  border-bottom: 1px solid #eee;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--gold-dark, #a8833c);
+}
+
+.mobileLangWrap {
+  padding: 0.25rem 1.25rem 0.75rem;
+}
+
+.mobileLangRow {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.mobileLangBtn {
+  padding: 0.5rem;
+  border-radius: 6px;
+  border: 1px solid rgba(18, 52, 86, 0.16);
+  background: #f4f6f8;
+  color: #4a5b6d;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.mobileLangBtnActive {
+  background: var(--sapphire, #123456);
+  border-color: var(--sapphire, #123456);
+  color: #ffffff;
 }
 
 /* --- Mobile Drawer --- */
@@ -710,10 +806,16 @@
   .accountLabel {
     display: none;
   }
+  .secondaryNavLinks {
+    display: none;
+  }
 }
 
 @media (max-width: 840px) {
   .searchContainer {
+    display: none;
+  }
+  .primaryNavBar {
     display: none;
   }
   .mobileSearchToggleBtn {

@@ -14,6 +14,7 @@ import {
   ADD_LINES_TO_CART_MUTATION,
   UPDATE_CART_LINES_MUTATION,
   REMOVE_CART_LINES_MUTATION,
+  UPDATE_CART_DISCOUNT_CODES_MUTATION,
 } from "./queries";
 import type {
   ShopifyProduct,
@@ -24,7 +25,12 @@ import type {
   BhayaCollection,
 } from "./types";
 export type { BhayaCollection };
-import { getProducts as getFallbackProducts, getCategories as getFallbackCategories, isProductPubliclyVisible } from "@/lib/db";
+import {
+  getProducts as getFallbackProducts,
+  getCategories as getFallbackCategories,
+  getOrders as getFallbackOrders,
+  isProductPubliclyVisible,
+} from "@/lib/db";
 
 // Helper to safely parse Shopify metafields into Bhaya India product format
 export function reshapeProduct(product: ShopifyProduct): BhayaShopifyProduct {
@@ -424,6 +430,15 @@ export async function searchShopifyProducts(query: string): Promise<BhayaShopify
 
 export async function getShopifyCollections(): Promise<BhayaCollection[]> {
   const fallbackCats = getFallbackCategories();
+  const visibleFallbackProducts = getFallbackProducts().filter(isProductPubliclyVisible);
+
+  // Build dynamic product counts per category slug from verified visible products
+  const countBySlug = new Map<string, number>();
+  for (const p of visibleFallbackProducts) {
+    if (p.categorySlug) {
+      countBySlug.set(p.categorySlug, (countBySlug.get(p.categorySlug) || 0) + 1);
+    }
+  }
 
   if (!isShopifyConfigured()) {
     return fallbackCats.map((c) => ({
@@ -434,7 +449,7 @@ export async function getShopifyCollections(): Promise<BhayaCollection[]> {
       description: c.description,
       descriptionHi: c.descriptionHi,
       image: c.image,
-      productCount: c.productCount,
+      productCount: countBySlug.get(c.slug) ?? 0,
       subcategories: c.subcategories,
       subcategoriesHi: c.subcategoriesHi,
     }));
@@ -449,7 +464,7 @@ export async function getShopifyCollections(): Promise<BhayaCollection[]> {
       };
     }>({
       query: GET_COLLECTIONS_QUERY,
-      variables: { first: 20 },
+      variables: { first: 25 },
     });
 
     const validEdges = (body.data.collections.edges || []).filter(
@@ -457,7 +472,10 @@ export async function getShopifyCollections(): Promise<BhayaCollection[]> {
     );
 
     if (validEdges.length === 0) {
-      return fallbackCats;
+      return fallbackCats.map((c) => ({
+        ...c,
+        productCount: countBySlug.get(c.slug) ?? 0,
+      }));
     }
 
     return validEdges.map((edge) => {
@@ -470,15 +488,78 @@ export async function getShopifyCollections(): Promise<BhayaCollection[]> {
         description: edge.node.description || match?.description || "",
         descriptionHi: match?.descriptionHi,
         image: edge.node.image?.url || match?.image || "/assets/bhaya-india-logo.png",
-        productCount: match?.productCount || 0,
+        productCount: countBySlug.get(edge.node.handle) ?? match?.productCount ?? 0,
         subcategories: match?.subcategories || [],
         subcategoriesHi: match?.subcategoriesHi || [],
       };
     });
   } catch (err) {
     console.warn("Shopify collections fetch failed:", err);
-    return fallbackCats;
+    return fallbackCats.map((c) => ({
+      ...c,
+      productCount: countBySlug.get(c.slug) ?? 0,
+    }));
   }
+}
+
+/**
+ * Returns verified bestselling products ONLY when real Shopify BEST_SELLING data
+ * or verified order history matches active catalog products. Never invents data.
+ */
+export async function getBestSellingProducts(limit = 8): Promise<BhayaShopifyProduct[]> {
+  if (isShopifyConfigured()) {
+    try {
+      const products = await getShopifyProducts({ sortKey: "BEST_SELLING" });
+      return products.slice(0, limit);
+    } catch {
+      return [];
+    }
+  }
+
+  // Fallback: compute strictly from actual non-cancelled orders in local DB
+  const visibleProducts = getFallbackProducts().filter(isProductPubliclyVisible);
+  const productById = new Map(visibleProducts.map((p) => [p.id, p]));
+  const orders = getFallbackOrders().filter((o) => o.orderStatus !== "Cancelled");
+
+  const salesCount = new Map<string, number>();
+  for (const order of orders) {
+    for (const item of order.items || []) {
+      if (item.productId && productById.has(item.productId)) {
+        salesCount.set(
+          item.productId,
+          (salesCount.get(item.productId) || 0) + (item.quantity || 1)
+        );
+      }
+    }
+  }
+
+  if (salesCount.size === 0) {
+    return [];
+  }
+
+  return Array.from(salesCount.entries())
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, limit)
+    .map(([id]) => fallbackToShopifyProduct(productById.get(id)!));
+}
+
+/**
+ * Returns verified new arrivals from Shopify (CREATED_AT desc) or products explicitly marked isNew.
+ */
+export async function getNewArrivalProducts(limit = 8): Promise<BhayaShopifyProduct[]> {
+  if (isShopifyConfigured()) {
+    try {
+      const products = await getShopifyProducts({ sortKey: "CREATED_AT", reverse: true });
+      return products.slice(0, limit);
+    } catch {
+      // fall through
+    }
+  }
+
+  const visibleProducts = getFallbackProducts().filter(
+    (p) => isProductPubliclyVisible(p) && Boolean(p.isNew)
+  );
+  return visibleProducts.slice(0, limit).map(fallbackToShopifyProduct);
 }
 
 // ------------------- CART API -------------------
@@ -607,5 +688,35 @@ export async function removeShopifyCartLines(cartId: string, lineIds: string[]):
   } catch (err) {
     console.error("Failed to remove Shopify cart lines:", err);
     return null;
+  }
+}
+
+export async function updateShopifyCartDiscountCodes(
+  cartId: string,
+  discountCodes: string[]
+): Promise<{ cart: ShopifyCart | null; userErrors?: Array<{ field: string; message: string }> }> {
+  if (!isShopifyConfigured()) return { cart: null };
+
+  try {
+    const { body } = await shopifyFetch<{
+      data: {
+        cartDiscountCodesUpdate: {
+          cart: ShopifyCart;
+          userErrors: Array<{ field: string; message: string }>;
+        };
+      };
+    }>({
+      query: UPDATE_CART_DISCOUNT_CODES_MUTATION,
+      variables: { cartId, discountCodes },
+      cache: "no-store",
+    });
+
+    return {
+      cart: body.data.cartDiscountCodesUpdate.cart,
+      userErrors: body.data.cartDiscountCodesUpdate.userErrors,
+    };
+  } catch (err) {
+    console.error("Failed to update Shopify cart discount codes:", err);
+    return { cart: null };
   }
 }

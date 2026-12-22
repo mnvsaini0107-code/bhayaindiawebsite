@@ -12,20 +12,15 @@ export default function CategoryShowcaseClient({ categories }: { categories: Bha
 
   if (!categories || categories.length === 0) return null;
 
-  // Circular strip items representing the client-mandated categories with authentic photography
-  const circularItems = [
-    { name: t("catFestival"), slug: "festival", image: "/assets/products/large-flower-garland-grand-multicolour.jpg" },
-    { name: t("catPackaging"), slug: "packaging", image: "/assets/products/traditional-vivah-soop-ensemble.jpg" },
-    { name: t("catPujaSamagri"), slug: "puja-samagri", image: "/assets/products/puja-kalash-and-thali-ensemble.jpg" },
-    { name: t("catFestivalDecoration"), slug: "festival-decoration", image: "/assets/products/large-flower-garland-grand-tiered-festive.jpg" },
-    { name: t("catWeddingMarriage"), slug: "wedding-marriage-items", image: "/assets/products/traditional-vivah-soop-collection.jpg" },
-    { name: t("catHandicraft"), slug: "handicraft", image: "/assets/products/handpainted-wooden-okhali.jpg" },
-    { name: t("catGiftItems"), slug: "gift-items", image: "/assets/products/heart-rose-floral-frame.jpg" },
-    { name: t("catHouseholdProducts"), slug: "household-products", image: "/assets/products/natural-bamboo-soop.jpg" },
-  ];
+  const circularCategories = categories.slice(0, 10);
+  const featuredGridCategories = categories.slice(0, 6);
 
   return (
-    <section className={`section section--warm ${styles.categorySection}`} aria-labelledby="categories-heading">
+    <section
+      id="categories"
+      className={`section section--warm ${styles.categorySection}`}
+      aria-labelledby="categories-heading"
+    >
       <div className="container">
         {/* Section Header */}
         <div className={styles.sectionHeader}>
@@ -35,7 +30,7 @@ export default function CategoryShowcaseClient({ categories }: { categories: Bha
           </div>
           <div className={styles.headerRow}>
             <h2 className={styles.sectionHeading} id="categories-heading">
-              {t("catShowcaseHeadline")}
+              {language === "hi" ? "श्रेणी के अनुसार खरीदारी करें" : "Shop by Category"}
             </h2>
             <Link href="/products" className={styles.exploreAllLink}>
               {t("catShowcaseViewAll")}
@@ -47,34 +42,37 @@ export default function CategoryShowcaseClient({ categories }: { categories: Bha
           </div>
         </div>
 
-        {/* Circular / Category Presentation */}
+        {/* Circular Quick-Category Strip (Real Active Categories) */}
         <div className={styles.circularStrip} aria-label="Quick Category Selection">
-          {circularItems.map((item, idx) => (
-            <Link
-              key={idx}
-              href={`/products?category=${item.slug}`}
-              className={styles.circularCard}
-              id={`cat-circle-${item.slug}`}
-            >
-              <div className={styles.circularRing}>
-                <div className={styles.circularThumb}>
-                  <Image
-                    src={item.image}
-                    alt={item.name}
-                    fill
-                    className={styles.circularImg}
-                    sizes="90px"
-                  />
+          {circularCategories.map((cat) => {
+            const displayName = getLocalizedCategoryName(cat, language);
+            return (
+              <Link
+                key={cat.id}
+                href={`/products?category=${cat.slug}`}
+                className={styles.circularCard}
+                id={`cat-circle-${cat.slug}`}
+              >
+                <div className={styles.circularRing}>
+                  <div className={styles.circularThumb}>
+                    <Image
+                      src={cat.image || "/assets/bhaya-india-logo.png"}
+                      alt={displayName}
+                      fill
+                      className={styles.circularImg}
+                      sizes="90px"
+                    />
+                  </div>
                 </div>
-              </div>
-              <span className={styles.circularLabel}>{item.name}</span>
-            </Link>
-          ))}
+                <span className={styles.circularLabel}>{displayName}</span>
+              </Link>
+            );
+          })}
         </div>
 
-        {/* Main Grid: Collections with Subcategories */}
+        {/* Main Featured Categories Visual Grid */}
         <div className={styles.gridShowcase}>
-          {categories.map((cat) => {
+          {featuredGridCategories.map((cat) => {
             const displayName = getLocalizedCategoryName(cat, language);
             const displayDesc = getLocalizedCategoryDesc(cat, language);
             return (
@@ -86,7 +84,7 @@ export default function CategoryShowcaseClient({ categories }: { categories: Bha
               >
                 <div className={styles.cardImageWrap}>
                   <Image
-                    src={cat.image}
+                    src={cat.image || "/assets/bhaya-india-logo.png"}
                     alt={displayName}
                     fill
                     className={styles.cardImg}
@@ -95,13 +93,13 @@ export default function CategoryShowcaseClient({ categories }: { categories: Bha
                   <div className={styles.cardOverlay} />
                   <div className={styles.cardContent}>
                     <span className={styles.countBadge}>
-                      {cat.productCount > 0 ? t("catProductsCount", { count: cat.productCount }) : t("catCatalogueText")}
+                      {cat.productCount > 0
+                        ? t("catProductsCount", { count: cat.productCount })
+                        : t("catCatalogueText")}
                     </span>
                     <h3 className={styles.cardTitle}>{displayName}</h3>
                     <p className={styles.cardDesc}>{displayDesc}</p>
-                    <span className={styles.cardCta}>
-                      {t("catExploreCta")} →
-                    </span>
+                    <span className={styles.cardCta}>{t("catExploreCta")} →</span>
                   </div>
                 </div>
               </Link>

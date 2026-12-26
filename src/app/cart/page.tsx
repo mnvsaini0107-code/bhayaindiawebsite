@@ -20,30 +20,33 @@ export default function CartPage() {
     clearCart,
     subtotalPrice,
     discountAmount,
+    freeShipping,
     totalPrice,
     totalCount,
     appliedDiscounts,
     checkoutUrl,
-    isShopify,
     isLoading,
     createCheckout,
     applyDiscountCode,
+    removeDiscountCode,
   } = useCart();
   const { t, language } = useLanguage();
   const [checkingOut, setCheckingOut] = useState(false);
   const [couponInput, setCouponInput] = useState("");
   const [couponStatus, setCouponStatus] = useState<{ type: "success" | "error"; msg: string } | null>(null);
 
+  const activeCoupon = appliedDiscounts[0];
+
   const cartWaMsg =
     language === "hi"
-      ? `नमस्कार, मुझे BHAYA INDIA के इन उत्पादों का ऑर्डर करना है:\n\n${items
+      ? `नमस्ते, मुझे BHAYA INDIA के ये प्रोडक्ट्स ऑर्डर करने हैं:\n\n${items
           .map(
             (i, idx) =>
-              `${idx + 1}. Product Name: ${i.name}${i.variantTitle ? ` (${i.variantTitle})` : ""}\nQuantity: ${i.quantity}\nPrice: ₹${(
+              `${idx + 1}. प्रोडक्ट: ${i.name}${i.variantTitle ? ` (${i.variantTitle})` : ""}\nमात्रा: ${i.quantity}\nकीमत: ₹${(
                 i.price * i.quantity
               ).toLocaleString("en-IN")}`
           )
-          .join("\n\n")}\n\nTotal Amount: ₹${totalPrice.toLocaleString("en-IN")}`
+          .join("\n\n")}${activeCoupon ? `\n\nकूपन कोड: ${activeCoupon.code}${discountAmount > 0 ? ` (-₹${discountAmount.toLocaleString("en-IN")})` : ""}` : ""}\n\nकुल राशि: ₹${totalPrice.toLocaleString("en-IN")}`
       : `Hello, I would like to order these BHAYA INDIA products:\n\n${items
           .map(
             (i, idx) =>
@@ -51,33 +54,45 @@ export default function CartPage() {
                 i.price * i.quantity
               ).toLocaleString("en-IN")}`
           )
-          .join("\n\n")}\n\nTotal Amount: ₹${totalPrice.toLocaleString("en-IN")}`;
+          .join("\n\n")}${activeCoupon ? `\n\nCoupon Code: ${activeCoupon.code}${discountAmount > 0 ? ` (-₹${discountAmount.toLocaleString("en-IN")})` : ""}` : ""}\n\nTotal Amount: ₹${totalPrice.toLocaleString("en-IN")}`;
 
   const cartWaUrl = `https://wa.me/${siteConfig.whatsapp}?text=${encodeURIComponent(cartWaMsg)}`;
 
   const handleApplyCoupon = async (e: React.FormEvent) => {
     e.preventDefault();
     setCouponStatus(null);
-    const result = await applyDiscountCode(couponInput);
+    const result = await applyDiscountCode(couponInput, language === "hi" ? "hi" : "en");
     if (result.success) {
-      setCouponStatus({
-        type: "success",
-        msg: language === "hi" ? "डिस्काउंट कोड लागू हो गया।" : "Discount code applied.",
-      });
+      const msg = result.freeShipping
+        ? language === "hi"
+          ? "कूपन लग गया है! इस ऑर्डर पर फ्री शिपिंग मिलेगी।"
+          : "Coupon applied! Free shipping unlocked on this order."
+        : language === "hi"
+        ? `कूपन लग गया है! आपको ₹${(result.discountAmount || 0).toLocaleString("en-IN")} की बचत हुई।`
+        : `Coupon applied! You saved ₹${(result.discountAmount || 0).toLocaleString("en-IN")}.`;
+      setCouponStatus({ type: "success", msg });
       setCouponInput("");
     } else {
       setCouponStatus({
         type: "error",
         msg:
           result.message ||
-          (language === "hi" ? "डिस्काउंट कोड लागू नहीं हो सका।" : "Could not apply discount code."),
+          (language === "hi" ? "कूपन कोड लागू नहीं हो सका।" : "Could not apply coupon code."),
       });
     }
   };
 
+  const handleRemoveCoupon = async () => {
+    await removeDiscountCode();
+    setCouponStatus({
+      type: "success",
+      msg: language === "hi" ? "कूपन हटा दिया गया है।" : "Coupon removed.",
+    });
+  };
+
   const handleProceedToCheckout = async (e: React.MouseEvent<HTMLAnchorElement>) => {
     if (checkoutUrl && (checkoutUrl.startsWith("http://") || checkoutUrl.startsWith("https://"))) {
-      return; // allow normal navigation to official Shopify Checkout URL
+      return; // allow normal navigation to connected secure checkout URL
     }
     e.preventDefault();
     setCheckingOut(true);
@@ -110,8 +125,8 @@ export default function CartPage() {
             <p className={styles.subtitle}>
               {totalCount > 0
                 ? language === "hi"
-                  ? `${totalCount} उत्पाद आपके शॉपिंग बैग में हैं`
-                  : `${totalCount} item${totalCount > 1 ? "s" : ""} in your shopping bag`
+                  ? `आपके कार्ट में ${totalCount} आइटम हैं`
+                  : `${totalCount} item${totalCount > 1 ? "s" : ""} in your shopping cart`
                 : t("cartEmptyTitle")}
             </p>
           </div>
@@ -169,11 +184,11 @@ export default function CartPage() {
                                 marginTop: "2px",
                               }}
                             >
-                              {language === "hi" ? "विकल्प:" : "Variant:"} {item.variantTitle}
+                              {language === "hi" ? "वेरिएंट:" : "Variant:"} {item.variantTitle}
                             </span>
                           )}
                           <span className={styles.unitPrice}>
-                            ₹{item.price.toLocaleString("en-IN")} {language === "hi" ? "प्रति नग" : "each"}
+                            ₹{item.price.toLocaleString("en-IN")} {language === "hi" ? "प्रति पीस" : "each"}
                           </span>
                           <button
                             type="button"
@@ -227,7 +242,7 @@ export default function CartPage() {
 
                 <div className={styles.tableFooter}>
                   <button type="button" className={styles.clearBtn} onClick={clearCart}>
-                    {language === "hi" ? "बैग खाली करें" : "Clear Bag"}
+                    {language === "hi" ? "कार्ट खाली करें" : "Clear Cart"}
                   </button>
                   <Link href="/products" className={styles.continueLink}>
                     ← {t("continueShopping")}
@@ -238,61 +253,107 @@ export default function CartPage() {
               {/* Order Summary */}
               <div className={styles.summaryCard}>
                 <h3 className={styles.summaryTitle}>
-                  {language === "hi" ? "ऑर्डर का विवरण" : "Order Summary"}
+                  {language === "hi" ? "ऑर्डर समरी" : "Order Summary"}
                 </h3>
 
-                {/* Shopify Discount Code Input (shown when connected to Shopify Cart API) */}
-                {isShopify && (
-                  <form onSubmit={handleApplyCoupon} style={{ marginBottom: "1.25rem" }}>
-                    <label
-                      htmlFor="cart-discount-code"
+                {/* Coupon Code Box */}
+                <form onSubmit={handleApplyCoupon} style={{ marginBottom: "1.25rem" }}>
+                  <label
+                    htmlFor="cart-discount-code"
+                    style={{
+                      display: "block",
+                      fontSize: "0.78rem",
+                      fontWeight: 600,
+                      color: "var(--sapphire)",
+                      marginBottom: "0.4rem",
+                    }}
+                  >
+                    {t("discountCodeLabel")}
+                  </label>
+                  <div style={{ display: "flex", gap: "0.4rem" }}>
+                    <input
+                      id="cart-discount-code"
+                      type="text"
+                      value={couponInput}
+                      onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
+                      placeholder={t("discountCodePlaceholder")}
                       style={{
-                        display: "block",
-                        fontSize: "0.78rem",
-                        fontWeight: 600,
-                        color: "var(--sapphire)",
-                        marginBottom: "0.4rem",
+                        flex: 1,
+                        minWidth: 0,
+                        padding: "0.5rem 0.7rem",
+                        border: "1px solid rgba(18,52,86,0.2)",
+                        borderRadius: "4px",
+                        fontSize: "0.85rem",
+                        textTransform: "uppercase",
+                      }}
+                    />
+                    <button
+                      type="submit"
+                      disabled={isLoading}
+                      id="cart-apply-coupon-btn"
+                      className="btn btn-secondary"
+                      style={{ height: "38px", padding: "0 0.9rem", fontSize: "0.82rem", whiteSpace: "nowrap" }}
+                    >
+                      {t("applyDiscountBtn")}
+                    </button>
+                  </div>
+
+                  {activeCoupon && (
+                    <div
+                      id="cart-applied-coupon-badge"
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "space-between",
+                        gap: "0.5rem",
+                        marginTop: "0.6rem",
+                        padding: "0.45rem 0.65rem",
+                        background: "#ecfdf5",
+                        border: "1px solid #a7f3d0",
+                        borderRadius: "5px",
+                        fontSize: "0.8rem",
+                        color: "#065f46",
                       }}
                     >
-                      {t("discountCodeLabel")}
-                    </label>
-                    <div style={{ display: "flex", gap: "0.4rem" }}>
-                      <input
-                        id="cart-discount-code"
-                        type="text"
-                        value={couponInput}
-                        onChange={(e) => setCouponInput(e.target.value)}
-                        placeholder={t("discountCodePlaceholder")}
-                        style={{
-                          flex: 1,
-                          padding: "0.5rem 0.7rem",
-                          border: "1px solid rgba(18,52,86,0.2)",
-                          borderRadius: "4px",
-                          fontSize: "0.85rem",
-                        }}
-                      />
+                      <span>
+                        <strong>{activeCoupon.code}</strong>{" "}
+                        {language === "hi" ? "लगा हुआ है" : "applied"}
+                      </span>
                       <button
-                        type="submit"
-                        disabled={isLoading}
-                        className="btn btn-secondary"
-                        style={{ height: "38px", padding: "0 0.9rem", fontSize: "0.82rem" }}
+                        type="button"
+                        id="cart-remove-coupon-btn"
+                        onClick={handleRemoveCoupon}
+                        style={{
+                          background: "transparent",
+                          border: "none",
+                          color: "#dc2626",
+                          fontWeight: 700,
+                          fontSize: "0.76rem",
+                          cursor: "pointer",
+                          textDecoration: "underline",
+                          padding: 0,
+                        }}
                       >
-                        {t("applyDiscountBtn")}
+                        {language === "hi" ? "हटाएं" : "Remove"}
                       </button>
                     </div>
-                    {couponStatus && (
-                      <p
-                        style={{
-                          fontSize: "0.78rem",
-                          marginTop: "0.35rem",
-                          color: couponStatus.type === "success" ? "#15803d" : "#dc2626",
-                        }}
-                      >
-                        {couponStatus.msg}
-                      </p>
-                    )}
-                  </form>
-                )}
+                  )}
+
+                  {couponStatus && (
+                    <p
+                      id="cart-coupon-status"
+                      style={{
+                        fontSize: "0.78rem",
+                        marginTop: "0.4rem",
+                        marginBottom: 0,
+                        color: couponStatus.type === "success" ? "#15803d" : "#dc2626",
+                        fontWeight: 500,
+                      }}
+                    >
+                      {couponStatus.msg}
+                    </p>
+                  )}
+                </form>
 
                 <div className={styles.summaryRow}>
                   <span>{t("subtotal")}</span>
@@ -300,10 +361,10 @@ export default function CartPage() {
                 </div>
 
                 {discountAmount > 0 && (
-                  <div className={styles.summaryRow}>
+                  <div className={styles.summaryRow} id="cart-discount-row">
                     <span>
-                      {language === "hi" ? "छूट" : "Discount"}
-                      {appliedDiscounts.length > 0 ? ` (${appliedDiscounts[0].code})` : ""}
+                      {language === "hi" ? "डिस्काउंट" : "Discount"}
+                      {activeCoupon ? ` (${activeCoupon.code})` : ""}
                     </span>
                     <span className={styles.freeShipping}>
                       −₹{discountAmount.toLocaleString("en-IN")}
@@ -313,9 +374,15 @@ export default function CartPage() {
 
                 <div className={styles.summaryRow}>
                   <span>{t("delivery")}</span>
-                  <span style={{ fontSize: "0.85rem", color: "var(--text-secondary)" }}>
-                    {t("shippingAtCheckout")}
-                  </span>
+                  {freeShipping ? (
+                    <span className={styles.freeShipping}>
+                      {language === "hi" ? "फ्री शिपिंग" : "Free Shipping"}
+                    </span>
+                  ) : (
+                    <span style={{ fontSize: "0.85rem", color: "var(--text-secondary)" }}>
+                      {t("shippingAtCheckout")}
+                    </span>
+                  )}
                 </div>
 
                 <div className={styles.summaryRow}>
@@ -327,7 +394,9 @@ export default function CartPage() {
 
                 <div className={styles.totalRow}>
                   <span>{t("totalAmount")}</span>
-                  <span className={styles.grandTotal}>₹{totalPrice.toLocaleString("en-IN")}</span>
+                  <span className={styles.grandTotal} id="cart-grand-total">
+                    ₹{totalPrice.toLocaleString("en-IN")}
+                  </span>
                 </div>
 
                 <div style={{ display: "flex", flexDirection: "column", gap: "0.75rem", margin: "1.25rem 0" }}>
@@ -364,7 +433,7 @@ export default function CartPage() {
                     </svg>
                     <span>
                       {language === "hi"
-                        ? "100% प्रामाणिक भारतीय उत्पाद"
+                        ? "100% असली और भरोसेमंद भारतीय प्रोडक्ट्स"
                         : "100% Authentic Indian Craftsmanship"}
                     </span>
                   </div>
@@ -377,7 +446,7 @@ export default function CartPage() {
                     </svg>
                     <span>
                       {language === "hi"
-                        ? "जांची गई गुणवत्ता एवं सुरक्षित परिवहन"
+                        ? "क्वालिटी चेक के बाद सुरक्षित डिलीवरी"
                         : "Inspected Dispatch & Insured Transit"}
                     </span>
                   </div>

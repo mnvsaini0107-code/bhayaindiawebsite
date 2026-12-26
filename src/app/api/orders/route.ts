@@ -1,5 +1,11 @@
 import { NextResponse } from "next/server";
-import { getOrders, createOrder, getProducts } from "@/lib/db";
+import {
+  getOrders,
+  createOrder,
+  getProducts,
+  validateCouponServerSide,
+  recordCouponRedemption,
+} from "@/lib/db";
 import { verifyAdminRequest, checkRateLimit, recordRateLimitAttempt } from "@/lib/auth";
 import type { OrderItem } from "@/lib/types";
 
@@ -84,7 +90,39 @@ export async function POST(request: Request) {
       });
     }
 
-    // 3. Payment and Order status enforcement
+    // 3. Server-side coupon validation (never trust client discount amounts)
+    const rawCouponCode = typeof body.couponCode === "string" ? body.couponCode.trim() : "";
+    let appliedCouponId: string | null = null;
+    let appliedCouponCode: string | undefined;
+    let verifiedDiscountAmount = 0;
+    let freeShipping = false;
+
+    if (rawCouponCode) {
+      const couponCheck = validateCouponServerSide({
+        code: rawCouponCode,
+        items: verifiedItems.map((i) => ({ productId: i.productId, quantity: i.quantity })),
+        customerIdentifier: String(body.phone || body.email || ""),
+      });
+
+      if (!couponCheck.valid || !couponCheck.coupon) {
+        return NextResponse.json(
+          {
+            success: false,
+            error: couponCheck.error || "The applied coupon is no longer valid.",
+          },
+          { status: 400 }
+        );
+      }
+
+      appliedCouponId = couponCheck.coupon.id;
+      appliedCouponCode = couponCheck.coupon.code;
+      verifiedDiscountAmount = couponCheck.discountAmount;
+      freeShipping = couponCheck.freeShipping;
+    }
+
+    const finalPayableTotal = Math.max(0, calculatedTotal - verifiedDiscountAmount);
+
+    // 4. Payment and Order status enforcement
     // Public orders always start as "Pending" payment status and "Order Placed"
     const finalPaymentStatus = isAdmin && body.paymentStatus === "Paid" ? "Paid" : "Pending";
     const finalOrderStatus = isAdmin && body.orderStatus ? body.orderStatus : "Order Placed";
@@ -100,11 +138,28 @@ export async function POST(request: Request) {
       state: String(body.state || "").trim().slice(0, 100),
       pincode: String(body.pincode || "").trim().slice(0, 20),
       items: verifiedItems,
-      totalAmount: calculatedTotal,
+      subtotalAmount: calculatedTotal,
+      couponCode: appliedCouponCode,
+      discountAmount: verifiedDiscountAmount > 0 ? verifiedDiscountAmount : undefined,
+      freeShipping: freeShipping || undefined,
+      totalAmount: finalPayableTotal,
       paymentMethod,
       paymentStatus: finalPaymentStatus,
       orderStatus: finalOrderStatus,
     });
+
+    if (appliedCouponId && appliedCouponCode) {
+      recordCouponRedemption({
+        couponId: appliedCouponId,
+        couponCode: appliedCouponCode,
+        orderId: order.id,
+        customerIdentifier: String(body.phone || body.email || "guest"),
+        customerName: order.customerName,
+        discountAmount: verifiedDiscountAmount,
+        orderSubtotal: calculatedTotal,
+        freeShipping,
+      });
+    }
 
     return NextResponse.json({ success: true, order }, { status: 201 });
   } catch (error) {

@@ -2,18 +2,34 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import Header from "@/components/Header/Header";
 import Footer from "@/components/Footer/Footer";
+import { buildPageMetadata } from "@/lib/seo";
+import { generateBreadcrumbSchema, safeJsonLd } from "@/lib/schema";
 import TrackOrderClient from "./TrackOrderClient";
 import styles from "./track-order.module.css";
 
-export const metadata: Metadata = {
-  title: "Track Order Status — BHAYA INDIA Consignment Tracking",
-  description:
-    "Live order and shipment tracking for BHAYA INDIA customers. Track courier delivery status, carrier dispatch, and estimated arrival across India.",
-};
+export const dynamic = "force-dynamic";
+
+export async function generateMetadata(): Promise<Metadata> {
+  return buildPageMetadata({
+    path: "/track-order",
+    fallbackTitle: "Track Order Status — BHAYA INDIA",
+    fallbackDescription:
+      "Live order and shipment tracking for BHAYA INDIA customers. Check delivery status using your Order ID and mobile number.",
+  });
+}
 
 export default function TrackOrderPage() {
+  const breadcrumb = generateBreadcrumbSchema([
+    { name: "Home", url: "/" },
+    { name: "Track Order", url: "/track-order" },
+  ]);
+
   return (
     <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: safeJsonLd(breadcrumb) }}
+      />
       <Header />
       <main className={styles.trackPage}>
         <Suspense

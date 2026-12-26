@@ -242,7 +242,7 @@ export const en = {
 
   v7Title: "7. E-COMMERCE",
   v7Desc: "Online Products • Shopping • Digital Marketplace",
-  v7Status: "Shopify Powered",
+  v7Status: "Active Store",
 
   v8Title: "8. PACKAGING & PAPER PRODUCTS",
   v8Desc: "Paper Bags, Boxes, Gift Packaging & Commercial Print Solutions",
@@ -536,8 +536,8 @@ export const en = {
   discountCodePlaceholder: "Enter coupon code",
   applyDiscountBtn: "Apply",
   shippingAtCheckout: "Confirmed at checkout",
-  shopifyCheckoutNoticeTitle: "Online Checkout Configuration Pending",
-  shopifyCheckoutNoticeDesc: "Automated online payment checkout via Shopify (UPI, Cards, Net Banking, COD) is ready in code and awaiting live Shopify Storefront credentials from the merchant. You can place an order request below for manual confirmation or connect with us on WhatsApp.",
+  shopifyCheckoutNoticeTitle: "Order Confirmation & Payment Options",
+  shopifyCheckoutNoticeDesc: "Automated online payments (UPI, Cards, Net Banking, COD) will be enabled as soon as merchant payment settings are active. Until then, you can submit your order request below for quick confirmation or message us on WhatsApp.",
   placeOrderRequest: "Submit Order Request",
   b2bStripLabel: "Looking for Wholesale, Bulk Supply or Seller Onboarding?",
   b2bStripDesc: "Explore our dedicated business portals without leaving BHAYA INDIA.",

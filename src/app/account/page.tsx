@@ -12,7 +12,8 @@ import type { Order, CustomerUser, CustomerAddress } from "@/lib/types";
 function AccountContent() {
   const { language } = useLanguage();
   const searchParams = useSearchParams();
-  const shopifyPending = searchParams.get("shopify") === "pending";
+  const portalPending =
+    searchParams.get("portal") === "pending" || searchParams.get("shopify") === "pending";
 
   // Auth & Session state
   const [user, setUser] = useState<CustomerUser | null>(null);
@@ -717,7 +718,7 @@ function AccountContent() {
             </>
           ) : (
             <div className={styles.authCard}>
-              {shopifyPending && (
+              {portalPending && (
                 <div
                   style={{
                     padding: "0.85rem 1rem",
@@ -730,42 +731,28 @@ function AccountContent() {
                   }}
                 >
                   {language === "hi"
-                    ? "Shopify ग्राहक पोर्टल लाइव स्टोर क्रेडेंशियल जुड़ने के बाद सक्रिय होगा। तब तक नीचे अपने मोबाइल नंबर से साइन इन करें या ऑर्डर ट्रैक करें।"
-                    : "Shopify Customer Accounts will activate once live Shopify store credentials are connected. You can sign in or track orders directly below."}
+                    ? "नीचे अपने मोबाइल नंबर से अपने BHAYA INDIA अकाउंट में लॉगिन करें या ऑर्डर ट्रैक करें।"
+                    : "Sign in to your BHAYA INDIA Account below using your mobile number or track your orders directly."}
                 </div>
               )}
 
               <div
                 style={{
-                  padding: "1rem",
+                  padding: "0.9rem 1rem",
                   background: "rgba(18, 52, 86, 0.04)",
                   border: "1px solid rgba(197, 160, 89, 0.3)",
                   borderRadius: "var(--radius-sm)",
                   marginBottom: "1.5rem",
-                  display: "flex",
-                  justifyContent: "space-between",
-                  alignItems: "center",
-                  flexWrap: "wrap",
-                  gap: "0.75rem",
                 }}
               >
-                <div>
-                  <strong style={{ color: "var(--sapphire)", display: "block", fontSize: "0.95rem" }}>
-                    Shopify Customer Account
-                  </strong>
-                  <span style={{ fontSize: "0.825rem", color: "var(--text-secondary)" }}>
-                    {language === "hi"
-                      ? "आधिकारिक Shopify अकाउंट से लॉगिन करें या नीचे ऑर्डर ट्रैक करें।"
-                      : "Sign in via Shopify Customer Accounts (when configured) or use local portal below."}
-                  </span>
-                </div>
-                <a
-                  href="/api/auth/shopify"
-                  className="btn btn-secondary"
-                  style={{ fontSize: "0.825rem", padding: "8px 16px" }}
-                >
-                  Shopify Portal →
-                </a>
+                <strong style={{ color: "var(--sapphire)", display: "block", fontSize: "0.95rem" }}>
+                  {language === "hi" ? "आपका BHAYA INDIA अकाउंट" : "Your BHAYA INDIA Account"}
+                </strong>
+                <span style={{ fontSize: "0.825rem", color: "var(--text-secondary)" }}>
+                  {language === "hi"
+                    ? "अपने ऑर्डर देखें, सेव किए गए पते मैनेज करें या ऑर्डर ट्रैक करें।"
+                    : "Sign in to view your orders, manage saved addresses, or track your delivery."}
+                </span>
               </div>
 
               <div className={styles.authTabs}>

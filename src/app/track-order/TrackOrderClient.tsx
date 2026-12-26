@@ -39,10 +39,10 @@ export default function TrackOrderClient() {
   const [order, setOrder] = useState<Order | null>(null);
 
   const steps = [
-    { id: "placed", label: language === "hi" ? "ऑर्डर दर्ज" : "Order Placed" },
-    { id: "processing", label: language === "hi" ? "प्रगति पर" : "Processing" },
-    { id: "shipped", label: language === "hi" ? "भेज दिया गया" : "Shipped" },
-    { id: "delivered", label: language === "hi" ? "वितरित" : "Delivered" },
+    { id: "placed", label: language === "hi" ? "ऑर्डर प्लेस्ड" : "Order Placed" },
+    { id: "processing", label: language === "hi" ? "प्रोसेसिंग में" : "Processing" },
+    { id: "shipped", label: language === "hi" ? "शिप हो गया" : "Shipped" },
+    { id: "delivered", label: language === "hi" ? "डिलीवर हो गया" : "Delivered" },
   ];
 
   const fetchOrder = useCallback(
@@ -50,7 +50,7 @@ export default function TrackOrderClient() {
       if (!searchId.trim() || !searchPhone.trim()) {
         setError(
           language === "hi"
-            ? "कृपया ऑर्डर ID और पंजीकृत मोबाइल नंबर दोनों दर्ज करें।"
+            ? "कृपया ऑर्डर नंबर और मोबाइल नंबर दोनों डालें।"
             : "Please enter both Order ID and registered Phone number."
         );
         return;
@@ -74,7 +74,7 @@ export default function TrackOrderClient() {
           setError(
             data.error ||
               (language === "hi"
-                ? "कोई मेल खाता ऑर्डर नहीं मिला। कृपया विवरण जांचें या सहायता डेस्क से संपर्क करें।"
+                ? "कोई ऑर्डर नहीं मिला। कृपया ऑर्डर नंबर और मोबाइल नंबर दोबारा चेक करें।"
                 : "No matching order found. Please verify your Order ID and phone number, or contact our support desk.")
           );
         }
@@ -82,7 +82,7 @@ export default function TrackOrderClient() {
         console.error("Order lookup error:", err);
         setError(
           language === "hi"
-            ? "नेटवर्क त्रुटि। कृपया पुनः प्रयास करें।"
+            ? "अभी यह सेवा उपलब्ध नहीं है। कृपया थोड़ी देर बाद फिर कोशिश करें।"
             : "Network error while connecting to tracking desk. Please try again."
         );
       } finally {
@@ -116,7 +116,7 @@ export default function TrackOrderClient() {
         </h1>
         <p className={styles.subtitle}>
           {language === "hi"
-            ? "लाइव डिलीवरी स्थिति, कूरियर विवरण और ऑर्डर की प्रगति देखने के लिए अपना ऑर्डर ID और 10-अंकों का मोबाइल नंबर दर्ज करें।"
+            ? "अपने ऑर्डर का लाइव स्टेटस और डिलीवरी जानकारी देखने के लिए ऑर्डर नंबर और 10 अंकों का मोबाइल नंबर डालें।"
             : "Enter your Order ID and 10-digit registered mobile number to view live fulfillment milestones, courier details, and delivery status."}
         </p>
       </div>
@@ -254,12 +254,28 @@ export default function TrackOrderClient() {
                     <strong>₹{(it.price * it.quantity).toLocaleString("en-IN")}</strong>
                   </div>
                 ))}
+                {order.couponCode && (
+                  <div className={styles.itemRow} style={{ color: "#15803d" }}>
+                    <span>
+                      {language === "hi" ? "कूपन कोड:" : "Coupon:"} {order.couponCode}
+                    </span>
+                    <strong>
+                      {order.discountAmount
+                        ? `−₹${order.discountAmount.toLocaleString("en-IN")}`
+                        : order.freeShipping
+                        ? language === "hi"
+                          ? "फ्री शिपिंग"
+                          : "Free Shipping"
+                        : ""}
+                    </strong>
+                  </div>
+                )}
                 <div className={styles.totalRow}>
                   <span>{language === "hi" ? "कुल राशि:" : "Total Amount:"}</span>
                   <span>₹{order.totalAmount.toLocaleString("en-IN")}</span>
                 </div>
                 <div style={{ fontSize: "0.8rem", color: "#64748b", marginTop: 4 }}>
-                  {language === "hi" ? "भुगतान:" : "Payment:"} <strong>{order.paymentMethod}</strong> (
+                  {language === "hi" ? "पेमेंट:" : "Payment:"} <strong>{order.paymentMethod}</strong> (
                   {order.paymentStatus})
                 </div>
               </div>

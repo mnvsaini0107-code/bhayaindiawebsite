@@ -107,7 +107,7 @@ export default function WhyBhayaIndia() {
         <div className={styles.header}>
           <div className="eyebrow" style={{ color: "var(--gold, #C5A059)" }}>
             <span className="eyebrow-line" style={{ background: "var(--gold, #C5A059)" }} />
-            {language === "hi" ? "ब्रांड का मूल संकल्प" : "CORE BRAND PLEDGE"}
+            {language === "hi" ? "हमारा वादा" : "CORE BRAND PLEDGE"}
           </div>
 
           <div className={styles.headerRow}>

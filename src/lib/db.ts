@@ -33,6 +33,9 @@ import type {
   PageSeoRecord,
   RedirectRule,
   ActivityLogItem,
+  Coupon,
+  CouponRedemption,
+  CouponComputedStatus,
 } from "./types";
 
 export interface DatabaseSchema {
@@ -54,6 +57,8 @@ export interface DatabaseSchema {
   seoPages?: Record<string, PageSeoRecord>;
   redirects?: RedirectRule[];
   activityLogs?: ActivityLogItem[];
+  coupons?: Coupon[];
+  couponRedemptions?: CouponRedemption[];
 }
 
 const DB_DIR = path.join(process.cwd(), "data");
@@ -706,11 +711,26 @@ function ensureDb(): DatabaseSchema {
       mutated = true;
     }
     if (!parsed.seoPages || Object.keys(parsed.seoPages).length === 0) {
-      parsed.seoPages = defaultPageSeoRecords;
+      parsed.seoPages = { ...defaultPageSeoRecords };
       mutated = true;
+    } else {
+      for (const [key, rec] of Object.entries(defaultPageSeoRecords)) {
+        if (!parsed.seoPages[key]) {
+          parsed.seoPages[key] = rec;
+          mutated = true;
+        }
+      }
     }
     if (!parsed.redirects) {
       parsed.redirects = [];
+      mutated = true;
+    }
+    if (!parsed.coupons) {
+      parsed.coupons = [];
+      mutated = true;
+    }
+    if (!parsed.couponRedemptions) {
+      parsed.couponRedemptions = [];
       mutated = true;
     }
     if (!parsed.activityLogs || parsed.activityLogs.length === 0) {
@@ -1575,9 +1595,405 @@ export function logActivity(user: string, action: string, object: string, detail
   return log;
 }
 
+// ------------------- COUPONS & DISCOUNTS -------------------
+export function normalizeCouponCode(code: string): string {
+  return String(code || "")
+    .trim()
+    .toUpperCase()
+    .replace(/[^A-Z0-9_-]/g, "");
+}
+
+function parseDateBoundary(dateStr: string, endOfDay: boolean): number | null {
+  const raw = String(dateStr || "").trim();
+  if (!raw) return null;
+  // If YYYY-MM-DD, interpret in IST (+05:30) boundary
+  if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) {
+    const iso = endOfDay ? `${raw}T23:59:59.999+05:30` : `${raw}T00:00:00.000+05:30`;
+    const parsed = Date.parse(iso);
+    return Number.isNaN(parsed) ? null : parsed;
+  }
+  const parsed = Date.parse(raw);
+  return Number.isNaN(parsed) ? null : parsed;
+}
+
+export function computeCouponStatus(coupon: Coupon, nowMs = Date.now()): CouponComputedStatus {
+  if (!coupon.isActive) return "Disabled";
+  const expiryMs = parseDateBoundary(coupon.expiryDate, true);
+  if (expiryMs !== null && nowMs > expiryMs) return "Expired";
+  const startMs = parseDateBoundary(coupon.startDate, false);
+  if (startMs !== null && nowMs < startMs) return "Scheduled";
+  return "Active";
+}
+
+export function getCoupons(): Coupon[] {
+  const db = ensureDb();
+  return db.coupons || [];
+}
+
+export function getCouponById(id: string): Coupon | undefined {
+  const db = ensureDb();
+  return (db.coupons || []).find((c) => c.id === id);
+}
+
+export function getCouponByCode(code: string): Coupon | undefined {
+  const normalized = normalizeCouponCode(code);
+  if (!normalized) return undefined;
+  const db = ensureDb();
+  return (db.coupons || []).find((c) => normalizeCouponCode(c.code) === normalized);
+}
+
+export function createCoupon(
+  data: Omit<Coupon, "id" | "usageCount" | "createdAt" | "updatedAt">
+): Coupon {
+  const db = ensureDb();
+  if (!db.coupons) db.coupons = [];
+  const normalizedCode = normalizeCouponCode(data.code);
+  if (!normalizedCode) {
+    throw new Error("Coupon code is required.");
+  }
+  if (db.coupons.some((c) => normalizeCouponCode(c.code) === normalizedCode)) {
+    throw new Error(`Coupon code "${normalizedCode}" already exists.`);
+  }
+
+  const now = new Date().toISOString();
+  const newCoupon: Coupon = {
+    ...data,
+    id: `cpn-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    code: normalizedCode,
+    usageCount: 0,
+    createdAt: now,
+    updatedAt: now,
+  };
+  db.coupons.unshift(newCoupon);
+  writeDb(db);
+  logActivity("Admin", "Created Coupon", newCoupon.code, `Type: ${newCoupon.discountType}, Value: ${newCoupon.discountValue}`);
+  return newCoupon;
+}
+
+export function updateCoupon(id: string, updates: Partial<Coupon>): Coupon | null {
+  const db = ensureDb();
+  if (!db.coupons) return null;
+  const idx = db.coupons.findIndex((c) => c.id === id);
+  if (idx === -1) return null;
+
+  const current = db.coupons[idx];
+  let nextCode = current.code;
+  if (typeof updates.code === "string" && updates.code.trim()) {
+    nextCode = normalizeCouponCode(updates.code);
+    if (!nextCode) throw new Error("Invalid coupon code.");
+    const conflict = db.coupons.some((c) => c.id !== id && normalizeCouponCode(c.code) === nextCode);
+    if (conflict) {
+      throw new Error(`Coupon code "${nextCode}" already exists.`);
+    }
+  }
+
+  db.coupons[idx] = {
+    ...current,
+    ...updates,
+    id: current.id,
+    code: nextCode,
+    createdAt: current.createdAt,
+    updatedAt: new Date().toISOString(),
+  };
+  writeDb(db);
+  logActivity("Admin", "Updated Coupon", db.coupons[idx].code);
+  return db.coupons[idx];
+}
+
+export function deleteCoupon(id: string): boolean {
+  const db = ensureDb();
+  if (!db.coupons) return false;
+  const target = db.coupons.find((c) => c.id === id);
+  if (!target) return false;
+  db.coupons = db.coupons.filter((c) => c.id !== id);
+  writeDb(db);
+  logActivity("Admin", "Deleted Coupon", target.code);
+  return true;
+}
+
+export function getCouponRedemptions(couponId?: string): CouponRedemption[] {
+  const db = ensureDb();
+  const all = db.couponRedemptions || [];
+  if (!couponId) return all;
+  return all.filter((r) => r.couponId === couponId);
+}
+
+function normalizeCustomerKey(identifier: string): string {
+  const trimmed = String(identifier || "").trim().toLowerCase();
+  if (!trimmed) return "";
+  if (trimmed.includes("@")) return trimmed;
+  const digits = trimmed.replace(/[^0-9]/g, "");
+  return digits.length >= 10 ? digits.slice(-10) : digits || trimmed;
+}
+
+export function recordCouponRedemption(
+  entry: Omit<CouponRedemption, "id" | "redeemedAt">
+): CouponRedemption {
+  const db = ensureDb();
+  if (!db.couponRedemptions) db.couponRedemptions = [];
+  if (!db.coupons) db.coupons = [];
+
+  const record: CouponRedemption = {
+    ...entry,
+    id: `red-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    customerIdentifier: normalizeCustomerKey(entry.customerIdentifier) || "guest",
+    redeemedAt: new Date().toISOString(),
+  };
+
+  db.couponRedemptions.unshift(record);
+  const coupon = db.coupons.find((c) => c.id === entry.couponId);
+  if (coupon) {
+    coupon.usageCount = (coupon.usageCount || 0) + 1;
+    coupon.updatedAt = new Date().toISOString();
+  }
+  writeDb(db);
+  return record;
+}
+
+export interface CartValidationItemInput {
+  id?: string;
+  productId?: string;
+  slug?: string;
+  quantity: number;
+}
+
+export interface CouponValidationResult {
+  valid: boolean;
+  code: string;
+  error?: string;
+  errorHi?: string;
+  coupon?: Coupon;
+  subtotal: number;
+  eligibleSubtotal: number;
+  discountAmount: number;
+  freeShipping: boolean;
+  finalTotal: number;
+}
+
+export function validateCouponServerSide(params: {
+  code: string;
+  items: CartValidationItemInput[];
+  customerIdentifier?: string;
+}): CouponValidationResult {
+  const normalizedCode = normalizeCouponCode(params.code);
+  if (!normalizedCode) {
+    return {
+      valid: false,
+      code: "",
+      error: "Please enter a valid coupon code.",
+      errorHi: "कृपया सही कूपन कोड डालें।",
+      subtotal: 0,
+      eligibleSubtotal: 0,
+      discountAmount: 0,
+      freeShipping: false,
+      finalTotal: 0,
+    };
+  }
+
+  const db = ensureDb();
+  const allProducts = db.products || [];
+  const productByKey = new Map<string, Product>();
+  for (const p of allProducts) {
+    productByKey.set(p.id, p);
+    if (p.slug) productByKey.set(p.slug, p);
+  }
+
+  // Always compute item prices from server database — never trust client prices
+  let subtotal = 0;
+  const resolvedItems: Array<{ product: Product; quantity: number; lineTotal: number }> = [];
+
+  for (const raw of params.items || []) {
+    const qty = Math.max(1, Math.min(1000, parseInt(String(raw.quantity), 10) || 1));
+    const key = String(raw.productId || raw.id || raw.slug || "").trim();
+    const matched = productByKey.get(key) || (raw.slug ? productByKey.get(String(raw.slug)) : undefined);
+    if (!matched) continue;
+    const unitPrice = matched.price !== null && matched.price > 0 ? Number(matched.price) : 0;
+    const lineTotal = unitPrice * qty;
+    subtotal += lineTotal;
+    resolvedItems.push({ product: matched, quantity: qty, lineTotal });
+  }
+
+  if (resolvedItems.length === 0 || subtotal <= 0) {
+    return {
+      valid: false,
+      code: normalizedCode,
+      error: "Your cart does not contain eligible priced items for a coupon.",
+      errorHi: "आपके कार्ट में इस कूपन के लिए कोई योग्य प्रोडक्ट नहीं है।",
+      subtotal,
+      eligibleSubtotal: 0,
+      discountAmount: 0,
+      freeShipping: false,
+      finalTotal: subtotal,
+    };
+  }
+
+  const coupon = (db.coupons || []).find((c) => normalizeCouponCode(c.code) === normalizedCode);
+  if (!coupon) {
+    return {
+      valid: false,
+      code: normalizedCode,
+      error: "Invalid coupon code. Please check and try again.",
+      errorHi: "यह कूपन कोड सही नहीं है। कृपया जांच कर फिर से कोशिश करें।",
+      subtotal,
+      eligibleSubtotal: 0,
+      discountAmount: 0,
+      freeShipping: false,
+      finalTotal: subtotal,
+    };
+  }
+
+  const status = computeCouponStatus(coupon);
+  if (status === "Disabled") {
+    return {
+      valid: false,
+      code: coupon.code,
+      error: "This coupon is currently disabled.",
+      errorHi: "यह कूपन अभी बंद है।",
+      subtotal,
+      eligibleSubtotal: 0,
+      discountAmount: 0,
+      freeShipping: false,
+      finalTotal: subtotal,
+    };
+  }
+  if (status === "Scheduled") {
+    return {
+      valid: false,
+      code: coupon.code,
+      error: `This coupon will be active from ${coupon.startDate}.`,
+      errorHi: `यह कूपन ${coupon.startDate} से लागू होगा।`,
+      subtotal,
+      eligibleSubtotal: 0,
+      discountAmount: 0,
+      freeShipping: false,
+      finalTotal: subtotal,
+    };
+  }
+  if (status === "Expired") {
+    return {
+      valid: false,
+      code: coupon.code,
+      error: "This coupon has expired.",
+      errorHi: "इस कूपन की समय सीमा समाप्त हो गई है।",
+      subtotal,
+      eligibleSubtotal: 0,
+      discountAmount: 0,
+      freeShipping: false,
+      finalTotal: subtotal,
+    };
+  }
+
+  if (coupon.totalUsageLimit && coupon.totalUsageLimit > 0 && (coupon.usageCount || 0) >= coupon.totalUsageLimit) {
+    return {
+      valid: false,
+      code: coupon.code,
+      error: "This coupon has reached its maximum usage limit.",
+      errorHi: "इस कूपन के उपयोग की सीमा पूरी हो चुकी है।",
+      subtotal,
+      eligibleSubtotal: 0,
+      discountAmount: 0,
+      freeShipping: false,
+      finalTotal: subtotal,
+    };
+  }
+
+  const customerKey = normalizeCustomerKey(params.customerIdentifier || "");
+  if (customerKey && coupon.perCustomerLimit && coupon.perCustomerLimit > 0) {
+    const customerUses = (db.couponRedemptions || []).filter(
+      (r) => r.couponId === coupon.id && normalizeCustomerKey(r.customerIdentifier) === customerKey
+    ).length;
+    if (customerUses >= coupon.perCustomerLimit) {
+      return {
+        valid: false,
+        code: coupon.code,
+        error: "You have already used this coupon the maximum number of times.",
+        errorHi: "आप इस कूपन का अधिकतम उपयोग पहले ही कर चुके हैं।",
+        subtotal,
+        eligibleSubtotal: 0,
+        discountAmount: 0,
+        freeShipping: false,
+        finalTotal: subtotal,
+      };
+    }
+  }
+
+  // Scope filtering
+  let eligibleSubtotal = subtotal;
+  if (coupon.scope === "products") {
+    const allowedIds = new Set(coupon.applicableProductIds || []);
+    eligibleSubtotal = resolvedItems
+      .filter((i) => allowedIds.has(i.product.id) || allowedIds.has(i.product.slug))
+      .reduce((sum, i) => sum + i.lineTotal, 0);
+  } else if (coupon.scope === "categories") {
+    const allowedCats = new Set((coupon.applicableCategorySlugs || []).map((s) => s.toLowerCase()));
+    eligibleSubtotal = resolvedItems
+      .filter((i) => allowedCats.has((i.product.categorySlug || "").toLowerCase()))
+      .reduce((sum, i) => sum + i.lineTotal, 0);
+  }
+
+  if (eligibleSubtotal <= 0) {
+    return {
+      valid: false,
+      code: coupon.code,
+      error: "This coupon does not apply to the items in your cart.",
+      errorHi: "यह कूपन आपके कार्ट के प्रोडक्ट्स पर लागू नहीं होता।",
+      subtotal,
+      eligibleSubtotal: 0,
+      discountAmount: 0,
+      freeShipping: false,
+      finalTotal: subtotal,
+    };
+  }
+
+  const minCart = Number(coupon.minCartValue || 0);
+  if (minCart > 0 && subtotal < minCart) {
+    return {
+      valid: false,
+      code: coupon.code,
+      error: `Minimum order value of ₹${minCart.toLocaleString("en-IN")} is required for this coupon.`,
+      errorHi: `इस कूपन के लिए कम से कम ₹${minCart.toLocaleString("en-IN")} का ऑर्डर जरूरी है।`,
+      subtotal,
+      eligibleSubtotal,
+      discountAmount: 0,
+      freeShipping: false,
+      finalTotal: subtotal,
+    };
+  }
+
+  let discountAmount = 0;
+  let freeShipping = false;
+
+  if (coupon.discountType === "percentage") {
+    const pct = Math.max(0, Math.min(100, Number(coupon.discountValue) || 0));
+    discountAmount = Math.round((eligibleSubtotal * pct) / 100);
+    if (coupon.maxDiscountAmount && coupon.maxDiscountAmount > 0) {
+      discountAmount = Math.min(discountAmount, Number(coupon.maxDiscountAmount));
+    }
+    discountAmount = Math.min(discountAmount, eligibleSubtotal);
+  } else if (coupon.discountType === "fixed") {
+    discountAmount = Math.min(Math.max(0, Number(coupon.discountValue) || 0), eligibleSubtotal);
+  } else if (coupon.discountType === "free_shipping") {
+    discountAmount = 0;
+    freeShipping = true;
+  }
+
+  const finalTotal = Math.max(0, subtotal - discountAmount);
+
+  return {
+    valid: true,
+    code: coupon.code,
+    coupon,
+    subtotal,
+    eligibleSubtotal,
+    discountAmount,
+    freeShipping,
+    finalTotal,
+  };
+}
+
 // ------------------- GLOBAL ADMIN SEARCH -------------------
 export interface AdminSearchResult {
-  type: "Product" | "Order" | "Lead" | "Blog" | "FAQ" | "Service" | "Media" | "SEO Page";
+  type: "Product" | "Order" | "Lead" | "Blog" | "FAQ" | "Service" | "Media" | "SEO Page" | "Coupon";
   title: string;
   subtitle: string;
   href: string;
@@ -1692,6 +2108,21 @@ export function adminGlobalSearch(query: string): AdminSearchResult[] {
         title: m.filename,
         subtitle: m.altEn || m.dimensions || "Media Asset",
         href: `/admin/media`,
+      });
+    }
+  });
+
+  // Search Coupons
+  (db.coupons || []).forEach((c) => {
+    if (
+      c.code.toLowerCase().includes(q) ||
+      (c.description && c.description.toLowerCase().includes(q))
+    ) {
+      results.push({
+        type: "Coupon",
+        title: c.code,
+        subtitle: `${c.discountType} • ${computeCouponStatus(c)} • Used ${c.usageCount || 0}x`,
+        href: "/admin/coupons",
       });
     }
   });

@@ -15,14 +15,14 @@ export default function ShippingPolicyClient({ settings }: { settings: SiteSetti
           <div className={styles.breadcrumb}>
             <Link href="/">{language === "hi" ? "होम" : "Home"}</Link>
             <span className={styles.sep}>/</span>
-            <span>{language === "hi" ? "शिपिंग नीति" : "Shipping Policy"}</span>
+            <span>{language === "hi" ? "शिपिंग पॉलिसी" : "Shipping Policy"}</span>
           </div>
           <h1 className={styles.title}>
-            {language === "hi" ? "शिपिंग एवं डिलीवरी नीति" : "Shipping Policy"}
+            {language === "hi" ? "शिपिंग और डिलीवरी पॉलिसी" : "Shipping Policy"}
           </h1>
           <p className={styles.updated}>
             {language === "hi"
-              ? "BHAYA INDIA — प्रेषण, कूरियर और ऑर्डर ट्रैकिंग दिशानिर्देश"
+              ? "BHAYA INDIA — डिस्पैच, कूरियर और ऑर्डर ट्रैकिंग जानकारी"
               : "BHAYA INDIA — Dispatch, Courier & Order Tracking Guidelines"}
           </p>
         </div>
@@ -33,12 +33,12 @@ export default function ShippingPolicyClient({ settings }: { settings: SiteSetti
           <section>
             <h2>
               {language === "hi"
-                ? "1. प्रेषण पूर्व गुणवत्ता जांच"
+                ? "1. भेजने से पहले क्वालिटी चेक"
                 : "1. Pre-Dispatch Quality Verification"}
             </h2>
             <p>
               {language === "hi"
-                ? "BHAYA INDIA के प्रत्येक ऑर्डर को भेजने से पहले गुणवत्ता और पैकिंग की जांच की जाती है। नाजुक पूजा सामग्री, माला और हस्तशिल्प वस्तुओं को सुरक्षित पैकेजिंग के साथ रवाना किया जाता है।"
+                ? "BHAYA INDIA का हर ऑर्डर भेजने से पहले अच्छी तरह चेक और सुरक्षित पैक किया जाता है। नाजुक पूजा सामग्री, माला और हैंडीक्राफ्ट सामान को खास पैकिंग में भेजा जाता है ताकि रास्ते में कोई नुकसान न हो।"
                 : "Every BHAYA INDIA order undergoes pre-dispatch quality verification prior to handover to our logistics partners. Delicate ritual ensembles, garlands, and handicrafts are packed securely to minimize transit risk."}
             </p>
           </section>
@@ -46,12 +46,12 @@ export default function ShippingPolicyClient({ settings }: { settings: SiteSetti
           <section>
             <h2>
               {language === "hi"
-                ? "2. सेवा क्षेत्र एवं कूरियर पार्टनर्स"
+                ? "2. डिलीवरी एरिया और कूरियर पार्टनर्स"
                 : "2. Delivery Coverage & Logistics Partners"}
             </h2>
             <p>
               {language === "hi"
-                ? "हम प्रमाणित राष्ट्रीय कूरियर भागीदारों के माध्यम से भारत भर में डिलीवरी की सुविधा प्रदान करते हैं। पिनकोड की उपलब्धता और डिलीवरी अवधि चेकआउट या ऑर्डर पुष्टि के समय बताई जाती है।"
+                ? "हम भरोसेमंद कूरियर पार्टनर्स के ज़रिए पूरे भारत में डिलीवरी करते हैं। आपके पिनकोड पर डिलीवरी की सुविधा और समय चेकआउट या ऑर्डर कन्फर्मेशन के वक्त बताया जाता है।"
                 : "Shipments are dispatched across India through certified national logistics couriers. Exact serviceable pincodes, dispatch schedules, and carrier assignments are confirmed at checkout or upon order verification."}
             </p>
           </section>
@@ -59,13 +59,13 @@ export default function ShippingPolicyClient({ settings }: { settings: SiteSetti
           <section>
             <h2>
               {language === "hi"
-                ? "3. शिपिंग शुल्क एवं डिलीवरी समय"
+                ? "3. शिपिंग चार्ज और डिलीवरी टाइम"
                 : "3. Shipping Charges & Delivery Timelines"}
             </h2>
             <p>
               {language === "hi"
-                ? "लागू शिपिंग शुल्क (यदि कोई हो) और अनुमानित डिलीवरी समय ग्राहक के पिनकोड, ऑर्डर के वजन और Shopify शिपिंग कॉन्फ़िगरेशन के अनुसार चेकआउट पर पारदर्शी रूप से दिखाए जाते हैं। हम बिना पुष्टि के कोई अनुमानित या अपुष्ट समय-सीमा का वादा नहीं करते।"
-                : "Applicable shipping charges (if any) and estimated delivery timelines depend on delivery pincode, parcel weight, and merchant Shopify shipping rates, and are shown transparently at checkout or order confirmation."}
+                ? "शिपिंग चार्ज (अगर लागू हो) और अनुमानित डिलीवरी समय आपके पिनकोड, पार्सल के वज़न और BHAYA INDIA की शिपिंग दरों के अनुसार चेकआउट पर साफ-साफ दिखाया जाता है।"
+                : "Applicable shipping charges (if any) and estimated delivery timelines depend on delivery pincode, parcel weight, and BHAYA INDIA shipping rates, and are shown transparently at checkout or order confirmation."}
             </p>
           </section>
 
@@ -75,22 +75,22 @@ export default function ShippingPolicyClient({ settings }: { settings: SiteSetti
             </h2>
             <p>
               {language === "hi"
-                ? "ऑर्डर डिस्पैच होने पर कूरियर विवरण और ट्रैकिंग जानकारी साझा की जाती है। आप हमारे "
+                ? "ऑर्डर डिस्पैच होने के बाद आपको कूरियर और ट्रैकिंग की जानकारी दी जाती है। आप कभी भी हमारे "
                 : "Tracking details are provided once your consignment is dispatched. You can check live order milestones anytime on our "}
               <Link href="/track-order" style={{ color: "var(--gold-dark)", fontWeight: 600 }}>
                 {language === "hi" ? "ऑर्डर ट्रैक करें" : "Track Order"}
               </Link>
-              {language === "hi" ? " पेज पर कभी भी स्थिति देख सकते हैं।" : " page."}
+              {language === "hi" ? " पेज पर अपने ऑर्डर का स्टेटस देख सकते हैं।" : " page."}
             </p>
           </section>
 
           <section>
             <h2>
-              {language === "hi" ? "5. शिपिंग सहायता डेस्क" : "5. Shipping Support Desk"}
+              {language === "hi" ? "5. शिपिंग हेल्प डेस्क" : "5. Shipping Support Desk"}
             </h2>
             <p>
               {language === "hi"
-                ? "शिपिंग या डिलीवरी से संबंधित किसी भी प्रश्न के लिए हमसे संपर्क करें: "
+                ? "शिपिंग या डिलीवरी से जुड़े किसी भी सवाल के लिए हमसे संपर्क करें: "
                 : "For any shipping or dispatch queries, please contact our customer desk at "}
               <a href={`tel:${settings.phone.replace(/\s+/g, "")}`}>{settings.phone}</a>
               {" · "}

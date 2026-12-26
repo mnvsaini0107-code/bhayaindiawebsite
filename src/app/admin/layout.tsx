@@ -9,6 +9,7 @@ import {
   Package,
   Tags,
   ShoppingBag,
+  TicketPercent,
   Users,
   Inbox,
   House,
@@ -132,6 +133,7 @@ function AdminLayoutInner({ children }: { children: React.ReactNode }) {
       title: "COMMERCE",
       items: [
         { label: t("orders"), href: "/admin/orders", icon: ShoppingBag },
+        { label: t("coupons"), href: "/admin/coupons", icon: TicketPercent },
         { label: t("customers"), href: "/admin/customers", icon: Users },
         { label: t("leadsCrm"), href: "/admin/enquiries", icon: Inbox },
       ],

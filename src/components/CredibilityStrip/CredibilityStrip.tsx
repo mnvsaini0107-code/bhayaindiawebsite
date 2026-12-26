@@ -14,7 +14,7 @@ export default function CredibilityStrip() {
           <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" />
         </svg>
       ),
-      label: language === "hi" ? "जाँची गई गुणवत्ता" : "Verified Quality",
+      label: language === "hi" ? "अच्छी क्वालिटी चेक" : "Verified Quality",
     },
     {
       id: "cs-trusted",
@@ -46,7 +46,7 @@ export default function CredibilityStrip() {
           <circle cx="18.5" cy="18.5" r="2.5" />
         </svg>
       ),
-      label: language === "hi" ? "अखिल भारतीय डिलीवरी" : "Pan-India Delivery",
+      label: language === "hi" ? "पूरे भारत में डिलीवरी" : "Pan-India Delivery",
     },
     {
       id: "cs-support",
@@ -55,7 +55,7 @@ export default function CredibilityStrip() {
           <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
         </svg>
       ),
-      label: language === "hi" ? "सीधी व्हाट्सएप सहायता" : "Personal Support",
+      label: language === "hi" ? "व्हाट्सऐप पर तुरंत मदद" : "Personal Support",
     },
   ];
 

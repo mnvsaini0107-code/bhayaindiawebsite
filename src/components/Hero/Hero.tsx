@@ -24,43 +24,43 @@ const HERO_SLIDES: HeroSlide[] = [
   {
     id: 1,
     eyebrowEn: "BHAYA INDIA — DIRECT TO CONSUMER STORE",
-    eyebrowHi: "BHAYA INDIA — सीधे ग्राहकों के लिए ऑनलाइन स्टोर",
+    eyebrowHi: "BHAYA INDIA — आपका अपना ऑनलाइन स्टोर",
     headlineEn: "Authentic Indian Festive, Ritual & Gift Collections",
-    headlineHi: "प्रामाणिक भारतीय पूजा, उत्सव एवं विवाह संग्रह",
+    headlineHi: "असली भारतीय पूजा, त्योहार और शादी का कलेक्शन",
     subheadlineEn:
       "Shop handcrafted Puja Malas, Wedding Essentials, Festive Garlands, and Indian Handicrafts — quality-checked and delivered across India.",
     subheadlineHi:
-      "हस्तनिर्मित पूजा माला, विवाह सामग्री, भव्य जयमाला और भारतीय हस्तशिल्प की सीधी ऑनलाइन खरीदारी — पारदर्शी गुणवत्ता और भरोसेमंद सेवा के साथ।",
+      "हाथ से बनी पूजा माला, शादी का सामान, जयमाला और हैंडीक्राफ्ट ऑनलाइन खरीदें — अच्छी क्वालिटी और पूरे भारत में डिलीवरी के साथ।",
     image: "/assets/products/shubh-vivah-soop-okhali-set.jpg",
     tagEn: "Wedding & Ritual Essentials",
-    tagHi: "विवाह एवं संस्कार सामग्री",
+    tagHi: "शादी और पूजा सामग्री",
     categoryHref: "/products?category=wedding-marriage-items",
   },
   {
     id: 2,
     eyebrowEn: "HANDCRAFTED FESTIVE & CEREMONIAL GARLANDS",
-    eyebrowHi: "हस्तनिर्मित उत्सव एवं धार्मिक जयमाला",
+    eyebrowHi: "हाथ से बनी त्योहार और पूजा मालाएं",
     headlineEn: "Grand Festive Garlands & Sacred Deity Malas",
-    headlineHi: "भव्य उत्सव मालाएं एवं पावन जयमाला संग्रह",
+    headlineHi: "सुंदर त्योहार मालाएं और भगवान जयमाला",
     subheadlineEn:
       "Vibrant tiered flower garlands, moti malas, and royal dulha haars crafted with timeless Indian artisan skill.",
     subheadlineHi:
-      "पारंपरिक कारीगरी से निर्मित भव्य पुष्प मालाएं, मोती मालाएं और राजसी दूल्हा हार सीधे अपने घर मंगाएं।",
+      "कारीगरों की बनाई सुंदर फूल मालाएं, मोती माला और दूल्हा हार सीधे अपने घर मंगाएं।",
     image: "/assets/products/large-flower-garland-grand-multicolour.jpg",
     tagEn: "Festive Garlands",
-    tagHi: "भव्य पुष्प मालाएं",
+    tagHi: "त्योहार मालाएं",
     categoryHref: "/products?category=large-flower-garlands",
   },
   {
     id: 3,
     eyebrowEn: "AUTHENTIC PUJA SAMAGRI & HANDICRAFT",
-    eyebrowHi: "पवित्र पूजा सामग्री एवं हस्तशिल्प धरोहर",
+    eyebrowHi: "शुद्ध पूजा सामग्री और हैंडीक्राफ्ट",
     headlineEn: "Artisanal Puja Kalash & Sacred Ritual Ensembles",
-    headlineHi: "कलात्मक पूजा कलश एवं पावन अनुष्ठान सामग्री",
+    headlineHi: "सुंदर पूजा कलश और पूजा थाली सेट",
     subheadlineEn:
       "Bring home handcrafted ceremonial kalash, decorative ritual thaals, and auspicious gifts rooted in Indian tradition.",
     subheadlineHi:
-      "भारतीय परंपरा, आस्था और शुद्धता से परिपूर्ण हस्तनिर्मित पूजा कलश, थाली सेट व पारंपरिक उपहार।",
+      "अपने घर और त्योहारों के लिए हाथ से बने पूजा कलश, थाली सेट और खास गिफ्ट्स मंगाएं।",
     image: "/assets/products/puja-kalash-and-thali-ensemble.jpg",
     tagEn: "Puja Samagri",
     tagHi: "पूजा सामग्री",
@@ -131,7 +131,7 @@ export default function Hero() {
               <span className={styles.heroNoteSep}>·</span>
               <span>
                 {language === "hi"
-                  ? "प्रामाणिक भारतीय उत्पाद • सीधी ऑनलाइन खरीदारी"
+                  ? "असली भारतीय प्रोडक्ट्स • आसान ऑनलाइन शॉपिंग"
                   : "Authentic Indian Products • Direct Online Shopping"}
               </span>
             </div>

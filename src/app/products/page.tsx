@@ -7,18 +7,63 @@ import {
   getShopifyCollections,
   getBestSellingProducts,
 } from "@/lib/shopify";
-import { getSiteSettings } from "@/lib/db";
+import { getSiteSettings, getCategoryBySlug } from "@/lib/db";
+import { buildPageMetadata, buildCategoryMetadata } from "@/lib/seo";
+import { generateBreadcrumbSchema, safeJsonLd } from "@/lib/schema";
 import ProductsClient from "./ProductsClient";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
-  title: "Shop All Products — Festive, Puja, Wedding & Gift Collections | BHAYA INDIA",
-  description:
-    "Shop BHAYA INDIA's verified D2C collection — Puja Malas, Bhagwan Jaymalas, Festive Garlands, Wedding Essentials, Handicrafts, and Gift Items delivered across India.",
-};
+export async function generateMetadata({
+  searchParams,
+}: {
+  searchParams: Promise<{ category?: string; filter?: string; q?: string }>;
+}): Promise<Metadata> {
+  const sp = await searchParams;
+  const catSlug = (sp.category || "").trim();
 
-export default async function ProductsPage() {
+  if (catSlug && catSlug !== "all") {
+    const category = getCategoryBySlug(catSlug);
+    if (category) {
+      return buildCategoryMetadata(category);
+    }
+  }
+
+  if (sp.filter === "new") {
+    return buildPageMetadata({
+      path: "/products",
+      fallbackTitle: "New Arrivals — Latest Festive & Puja Collections | BHAYA INDIA",
+      fallbackDescription:
+        "Discover the newest Puja Malas, Bhagwan Jaymalas, festive decorations, and handcrafted gifts on BHAYA INDIA.",
+    });
+  }
+
+  if (sp.filter === "bestsellers") {
+    return buildPageMetadata({
+      path: "/products",
+      fallbackTitle: "Best Sellers — Popular Indian Crafts & Puja Essentials | BHAYA INDIA",
+      fallbackDescription:
+        "Explore customer-favorite Indian Puja Samagri, wedding items, and festive garlands from BHAYA INDIA.",
+    });
+  }
+
+  return buildPageMetadata({
+    path: "/products",
+    fallbackTitle: "Shop All Products — Festive, Puja, Wedding & Gift Collections | BHAYA INDIA",
+    fallbackDescription:
+      "Shop BHAYA INDIA's verified D2C collection — Puja Malas, Bhagwan Jaymalas, Festive Garlands, Wedding Essentials, Handicrafts, and Gift Items delivered across India.",
+  });
+}
+
+export default async function ProductsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ category?: string }>;
+}) {
+  const sp = await searchParams;
+  const catSlug = (sp.category || "").trim();
+  const activeCategory = catSlug && catSlug !== "all" ? getCategoryBySlug(catSlug) : undefined;
+
   const [allProducts, collections, bestSellers] = await Promise.all([
     getShopifyProducts(),
     getShopifyCollections(),
@@ -27,8 +72,21 @@ export default async function ProductsPage() {
   const settings = getSiteSettings();
   const bestSellerIds = bestSellers.map((p) => p.id);
 
+  const breadcrumbItems = [
+    { name: "Home", url: "/" },
+    { name: "Shop All", url: "/products" },
+    ...(activeCategory
+      ? [{ name: activeCategory.name, url: `/products?category=${activeCategory.slug}` }]
+      : []),
+  ];
+  const breadcrumbSchema = generateBreadcrumbSchema(breadcrumbItems);
+
   return (
     <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: safeJsonLd(breadcrumbSchema) }}
+      />
       <Header />
       <Suspense
         fallback={

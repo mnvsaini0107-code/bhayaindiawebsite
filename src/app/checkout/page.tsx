@@ -12,7 +12,17 @@ import type { Order } from "@/lib/types";
 import styles from "./checkout.module.css";
 
 export default function CheckoutPage() {
-  const { items, subtotalPrice, discountAmount, totalPrice, clearCart, checkoutUrl, isShopify } = useCart();
+  const {
+    items,
+    subtotalPrice,
+    discountAmount,
+    freeShipping,
+    totalPrice,
+    appliedDiscounts,
+    clearCart,
+    checkoutUrl,
+    isShopify,
+  } = useCart();
   const { t, language } = useLanguage();
   const [formData, setFormData] = useState({
     name: "",
@@ -28,8 +38,10 @@ export default function CheckoutPage() {
   const [orderComplete, setOrderComplete] = useState<Order | null>(null);
   const [error, setError] = useState("");
 
+  const activeCoupon = appliedDiscounts[0];
+
   useEffect(() => {
-    // When official Shopify Checkout URL is available, direct customer to Shopify's secure checkout
+    // When live secure checkout URL is available, direct customer there
     if (isShopify && checkoutUrl && (checkoutUrl.startsWith("http://") || checkoutUrl.startsWith("https://"))) {
       window.location.href = checkoutUrl;
     }
@@ -44,15 +56,15 @@ export default function CheckoutPage() {
     if (items.length === 0) {
       setError(
         language === "hi"
-          ? "आपका कार्ट खाली है।"
-          : "Your cart is empty. Please add products before submitting an order request."
+          ? "आपका कार्ट खाली है। ऑर्डर करने से पहले प्रोडक्ट जोड़ें।"
+          : "Your cart is empty. Please add products before placing an order."
       );
       return;
     }
     if (!formData.name || !formData.phone || !formData.address || !formData.pincode) {
       setError(
         language === "hi"
-          ? "कृपया सभी आवश्यक पते के फ़ील्ड भरें।"
+          ? "कृपया डिलीवरी पते की सभी ज़रूरी जानकारी भरें।"
           : "Please complete all required delivery address fields."
       );
       return;
@@ -73,6 +85,7 @@ export default function CheckoutPage() {
           city: formData.city,
           state: formData.state,
           pincode: formData.pincode,
+          couponCode: activeCoupon?.code || undefined,
           items: items.map((item) => ({
             productId: item.id,
             name: item.variantTitle ? `${item.name} (${item.variantTitle})` : item.name,
@@ -96,15 +109,15 @@ export default function CheckoutPage() {
         setError(
           data.error ||
             (language === "hi"
-              ? "ऑर्डर अनुरोध दर्ज नहीं हो सका। कृपया पुनः प्रयास करें।"
-              : "Order request could not be submitted. Please try again.")
+              ? "ऑर्डर सबमिट नहीं हो सका। कृपया फिर से कोशिश करें।"
+              : "Order could not be submitted. Please try again.")
         );
       }
     } catch (err) {
       console.error("Checkout submit error:", err);
       setError(
         language === "hi"
-          ? "नेटवर्क त्रुटि हुई। कृपया पुनः प्रयास करें।"
+          ? "अभी यह सेवा उपलब्ध नहीं है। कृपया थोड़ी देर बाद फिर कोशिश करें।"
           : "A connection error occurred. Please try again."
       );
     } finally {
@@ -112,7 +125,7 @@ export default function CheckoutPage() {
     }
   };
 
-  // Official Shopify Checkout Redirect View
+  // Connected Secure Checkout Redirect View (neutral BHAYA INDIA branding)
   if (isShopify && checkoutUrl) {
     return (
       <>
@@ -123,18 +136,20 @@ export default function CheckoutPage() {
               <div className={styles.checkIcon} style={{ background: "var(--sapphire)", color: "#fff" }}>
                 ✓
               </div>
-              <span className={styles.successEyebrow}>SHOPIFY SECURE CHECKOUT</span>
+              <span className={styles.successEyebrow}>BHAYA INDIA SECURE CHECKOUT</span>
               <h1 className={styles.successTitle}>
-                {language === "hi" ? "Shopify चेकआउट पर भेजा जा रहा है" : "Redirecting to Shopify Checkout"}
+                {language === "hi"
+                  ? "आपको सुरक्षित पेमेंट पेज पर भेजा जा रहा है"
+                  : "Redirecting to Secure Checkout"}
               </h1>
               <p className={styles.successDesc}>
                 {language === "hi"
-                  ? "आपको सुरक्षित Shopify पेमेंट पोर्टल (UPI, कार्ड, नेट बैंकिंग, COD) पर ले जाया जा रहा है।"
-                  : "Taking you to Shopify's official secure checkout portal with all enabled payment methods (UPI, Cards, Net Banking, COD)."}
+                  ? "आपको BHAYA INDIA के सुरक्षित पेमेंट पेज (UPI, कार्ड, नेट बैंकिंग, COD) पर भेजा जा रहा है।"
+                  : "Taking you to BHAYA INDIA's secure payment page with all enabled payment options (UPI, Cards, Net Banking, COD)."}
               </p>
               <div style={{ marginTop: "24px" }}>
                 <a href={checkoutUrl} className="btn btn-primary" style={{ padding: "14px 28px" }}>
-                  {language === "hi" ? "Shopify चेकआउट पर आगे बढ़ें →" : "Continue to Shopify Checkout →"}
+                  {language === "hi" ? "पेमेंट पेज पर आगे बढ़ें →" : "Continue to Secure Checkout →"}
                 </a>
               </div>
             </div>
@@ -154,16 +169,16 @@ export default function CheckoutPage() {
             <div className={styles.successCard}>
               <div className={styles.checkIcon}>✓</div>
               <span className={styles.successEyebrow}>
-                {language === "hi" ? "ऑर्डर अनुरोध दर्ज हुआ" : "ORDER REQUEST REGISTERED"}
+                {language === "hi" ? "ऑर्डर कन्फर्म हो गया है" : "ORDER REQUEST REGISTERED"}
               </span>
               <h1 className={styles.successTitle}>
                 {language === "hi"
-                  ? `ऑर्डर दर्ज #${orderComplete.id}`
+                  ? `आपका ऑर्डर दर्ज हो गया है #${orderComplete.id}`
                   : `Order Request Received #${orderComplete.id}`}
               </h1>
               <p className={styles.successDesc}>
                 {language === "hi"
-                  ? `हमें आपके ${orderComplete.items.length} उत्पादों का ऑर्डर अनुरोध (अनुमानित राशि ₹${orderComplete.totalAmount.toLocaleString("en-IN")}) प्राप्त हो गया है। हमारा ग्राहक डेस्क भुगतान एवं डिस्पैच की पुष्टि के लिए ${orderComplete.phone} पर संपर्क करेगा।`
+                  ? `हमें आपके ${orderComplete.items.length} आइटम का ऑर्डर (कुल राशि ₹${orderComplete.totalAmount.toLocaleString("en-IN")}) मिल गया है। हमारी टीम पेमेंट और डिलीवरी कन्फर्म करने के लिए ${orderComplete.phone} पर संपर्क करेगी।`
                   : `We have registered your order request for ${orderComplete.items.length} item(s) totaling ₹${orderComplete.totalAmount.toLocaleString("en-IN")}. Our order desk will confirm shipping and payment details on ${orderComplete.phone}.`}
               </p>
 
@@ -178,11 +193,26 @@ export default function CheckoutPage() {
                     {language === "hi" ? "ऑर्डर दर्ज" : orderComplete.orderStatus || "Order Placed"}
                   </strong>
                 </div>
+                {orderComplete.couponCode && (
+                  <div className={styles.receiptRow}>
+                    <span>{language === "hi" ? "कूपन कोड" : "Coupon Applied"}</span>
+                    <strong style={{ color: "#15803d" }}>
+                      {orderComplete.couponCode}
+                      {orderComplete.discountAmount
+                        ? ` (−₹${orderComplete.discountAmount.toLocaleString("en-IN")})`
+                        : orderComplete.freeShipping
+                        ? language === "hi"
+                          ? " (फ्री शिपिंग)"
+                          : " (Free Shipping)"
+                        : ""}
+                    </strong>
+                  </div>
+                )}
                 <div className={styles.receiptRow}>
-                  <span>{language === "hi" ? "भुगतान स्थिति" : "Payment Status"}</span>
+                  <span>{language === "hi" ? "पेमेंट स्टेटस" : "Payment Status"}</span>
                   <span>
                     {language === "hi"
-                      ? "लंबित (पुष्टि के उपरांत भुगतान / COD)"
+                      ? "पेंडिंग (टीम द्वारा कन्फर्म / COD)"
                       : "Pending (Confirmed via Desk / COD)"}
                   </span>
                 </div>
@@ -200,14 +230,14 @@ export default function CheckoutPage() {
                   className="btn btn-primary"
                   id="btn-track-order"
                 >
-                  {language === "hi" ? "ऑर्डर की स्थिति ट्रैक करें →" : "Track Order Status →"}
+                  {language === "hi" ? "ऑर्डर ट्रैक करें →" : "Track Order Status →"}
                 </Link>
                 <Link href="/products" className="btn btn-secondary">
                   {t("continueShopping")}
                 </Link>
                 <a
                   href={`https://wa.me/${siteConfig.whatsapp}?text=${encodeURIComponent(
-                    `Namaskar BHAYA INDIA, regarding my order request ${orderComplete.id}`
+                    `Namaste BHAYA INDIA, regarding my order ${orderComplete.id}`
                   )}`}
                   className="btn btn-secondary"
                   target="_blank"
@@ -226,12 +256,12 @@ export default function CheckoutPage() {
                   <span>{t("proceedToCheckout")}</span>
                 </div>
                 <h1 className={styles.title}>
-                  {language === "hi" ? "चेकआउट एवं ऑर्डर पुष्टि" : "Checkout & Order Confirmation"}
+                  {language === "hi" ? "चेकआउट और ऑर्डर कन्फर्मेशन" : "Checkout & Order Confirmation"}
                 </h1>
                 <p className={styles.subtitle}>
                   {language === "hi"
-                    ? "अपना डिलीवरी पता दर्ज करें। ऑनलाइन पेमेंट गेटवे Shopify क्रेडेंशियल जुड़ते ही स्वचालित रूप से सक्रिय हो जाएगा।"
-                    : "Enter your delivery details below to register your order request with BHAYA INDIA."}
+                    ? "अपना डिलीवरी पता भरें और BHAYA INDIA के साथ अपना ऑर्डर बुक करें।"
+                    : "Enter your delivery details below to place your order request with BHAYA INDIA."}
                 </p>
               </div>
 
@@ -258,7 +288,7 @@ export default function CheckoutPage() {
                             name="name"
                             required
                             className={styles.input}
-                            placeholder={language === "hi" ? "उदा. रामेश्वर कुलकर्णी" : "e.g. Rameshwar Kulkarni"}
+                            placeholder={language === "hi" ? "जैसे: रामेश्वर कुलकर्णी" : "e.g. Rameshwar Kulkarni"}
                             value={formData.name}
                             onChange={handleChange}
                           />
@@ -296,7 +326,7 @@ export default function CheckoutPage() {
                             name="address"
                             required
                             className={styles.input}
-                            placeholder={language === "hi" ? "मकान नं., बिल्डिंग, सड़क का नाम" : "Flat/House No., Building Name, Street"}
+                            placeholder={language === "hi" ? "मकान नंबर, बिल्डिंग, गली या मोहल्ला" : "Flat/House No., Building Name, Street"}
                             value={formData.address}
                             onChange={handleChange}
                           />
@@ -362,10 +392,10 @@ export default function CheckoutPage() {
                       </div>
                     </div>
 
-                    {/* Step 2: Truthful Shopify Checkout & Payment Status */}
+                    {/* Step 2: Payment & Order Confirmation Status (No Shopify branding) */}
                     <div className={styles.sectionCard}>
                       <h2 className={styles.sectionHeading}>
-                        2. {language === "hi" ? "भुगतान एवं Shopify चेकआउट स्थिति" : "Payment & Shopify Checkout Status"}
+                        2. {language === "hi" ? "पेमेंट और ऑर्डर कन्फर्मेशन" : "Payment & Order Confirmation"}
                       </h2>
                       <div
                         style={{
@@ -384,8 +414,8 @@ export default function CheckoutPage() {
                         <p style={{ margin: "0 0 0.75rem" }}>{t("shopifyCheckoutNoticeDesc")}</p>
                         <p style={{ margin: 0, fontSize: "0.82rem", color: "var(--sapphire)" }}>
                           {language === "hi"
-                            ? "नोट: हम कोई भी नकली या सिम्युलेटेड ऑनलाइन भुगतान नहीं लेते हैं। नीचे सबमिट करने पर आपका ऑर्डर 'भुगतान लंबित' (Pending) स्थिति में दर्ज होगा और हमारे प्रतिनिधि पुष्टि करेंगे।"
-                            : "Note: No payment is charged on this page. Submitting below registers a verified order request in 'Pending' status for COD or direct merchant confirmation."}
+                            ? "नोट: इस पेज पर कोई ऑनलाइन पेमेंट नहीं काटा जाएगा। नीचे सबमिट करने पर आपका ऑर्डर कन्फर्मेशन के लिए दर्ज हो जाएगा और हमारी टीम आपसे संपर्क करेगी।"
+                            : "Note: No payment is charged on this page. Submitting below registers a verified order request in 'Pending' status for COD or direct order desk confirmation."}
                         </p>
                       </div>
                     </div>
@@ -396,7 +426,7 @@ export default function CheckoutPage() {
                     <div className={styles.orderCard}>
                       <h3 className={styles.orderCardHeading}>
                         {language === "hi"
-                          ? `ऑर्डर किए गए उत्पाद (${items.length})`
+                          ? `ऑर्डर के आइटम (${items.length})`
                           : `Order Items (${items.length})`}
                       </h3>
 
@@ -438,13 +468,22 @@ export default function CheckoutPage() {
                       </div>
                       {discountAmount > 0 && (
                         <div className={styles.calcRow}>
-                          <span>{language === "hi" ? "छूट" : "Discount"}</span>
+                          <span>
+                            {language === "hi" ? "डिस्काउंट" : "Discount"}
+                            {activeCoupon ? ` (${activeCoupon.code})` : ""}
+                          </span>
                           <span className={styles.freeBadge}>−₹{discountAmount.toLocaleString("en-IN")}</span>
                         </div>
                       )}
                       <div className={styles.calcRow}>
                         <span>{t("delivery")}</span>
-                        <span>{t("shippingAtCheckout")}</span>
+                        {freeShipping ? (
+                          <span className={styles.freeBadge}>
+                            {language === "hi" ? "फ्री शिपिंग" : "Free Shipping"}
+                          </span>
+                        ) : (
+                          <span>{t("shippingAtCheckout")}</span>
+                        )}
                       </div>
                       <div className={styles.calcRow}>
                         <span>{t("taxesIncluded")}</span>
@@ -471,7 +510,7 @@ export default function CheckoutPage() {
 
                       <p className={styles.securityNote}>
                         {language === "hi"
-                          ? "कोई ऑनलाइन शुल्क नहीं काटा जाएगा — ऑर्डर अनुरोध सुरक्षित रूप से दर्ज होगा।"
+                          ? "यहाँ कोई ऑनलाइन पेमेंट नहीं कटेगा — आपका ऑर्डर सुरक्षित रूप से दर्ज होगा।"
                           : "No online charge is taken here. Your order request is saved securely for confirmation."}
                       </p>
                     </div>

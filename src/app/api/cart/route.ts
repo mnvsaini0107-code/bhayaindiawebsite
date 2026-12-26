@@ -19,7 +19,7 @@ export async function POST(req: Request) {
       return NextResponse.json({
         success: true,
         isShopify: false,
-        message: "Shopify Storefront credentials are not yet configured.",
+        message: "Standard cart mode active.",
       });
     }
 

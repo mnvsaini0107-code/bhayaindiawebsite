@@ -33,6 +33,14 @@ export function generateOrganizationSchema() {
 }
 
 /**
+ * Safely serializes JSON-LD escaping '<' to prevent XSS injection
+ * per Next.js 16 JSON-LD guide.
+ */
+export function safeJsonLd(data: unknown): string {
+  return JSON.stringify(data).replace(/</g, "\\u003c");
+}
+
+/**
  * Generates official WebSite JSON-LD Schema with SearchAction
  */
 export function generateWebSiteSchema() {
@@ -46,7 +54,7 @@ export function generateWebSiteSchema() {
       "@type": "SearchAction",
       target: {
         "@type": "EntryPoint",
-        urlTemplate: `${BASE_URL}/products?search={search_term_string}`,
+        urlTemplate: `${BASE_URL}/products?q={search_term_string}`,
       },
       "query-input": "required name=search_term_string",
     },

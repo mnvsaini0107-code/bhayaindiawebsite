@@ -44,6 +44,12 @@ export interface Product {
   discountPercent?: number | null;
   seoTitle?: string;
   seoDescription?: string;
+  canonicalUrl?: string;
+  robots?: "index, follow" | "noindex, follow" | "noindex, nofollow";
+  ogTitle?: string;
+  ogDescription?: string;
+  ogImage?: string;
+  focusKeyword?: string;
   altText?: string;
   whatsappMessage?: string;
   showCta?: boolean;
@@ -70,6 +76,12 @@ export interface Category {
   sortOrder?: number;
   seoTitle?: string;
   seoDescription?: string;
+  canonicalUrl?: string;
+  robots?: "index, follow" | "noindex, follow" | "noindex, nofollow";
+  ogTitle?: string;
+  ogDescription?: string;
+  ogImage?: string;
+  focusKeyword?: string;
   coverAltText?: string;
 }
 
@@ -142,6 +154,10 @@ export interface Order {
   state: string;
   pincode: string;
   items: OrderItem[];
+  subtotalAmount?: number;
+  couponCode?: string;
+  discountAmount?: number;
+  freeShipping?: boolean;
   totalAmount: number;
   paymentMethod: "UPI" | "Card" | "NetBanking" | "COD";
   paymentStatus: "Pending" | "Paid" | "Failed";
@@ -154,6 +170,44 @@ export interface Order {
   history?: OrderHistoryItem[];
   createdAt: string;
   updatedAt?: string;
+}
+
+export type CouponDiscountType = "percentage" | "fixed" | "free_shipping";
+export type CouponScope = "all" | "products" | "categories";
+export type CouponComputedStatus = "Active" | "Scheduled" | "Expired" | "Disabled";
+
+export interface Coupon {
+  id: string;
+  code: string;
+  description?: string;
+  discountType: CouponDiscountType;
+  discountValue: number; // Percentage (1-100), fixed INR amount, or 0 for free_shipping
+  minCartValue: number;
+  maxDiscountAmount?: number | null; // Optional cap for percentage discounts
+  startDate: string; // YYYY-MM-DD or ISO string
+  expiryDate: string; // YYYY-MM-DD or ISO string
+  totalUsageLimit?: number | null; // null/0 = unlimited
+  perCustomerLimit?: number | null; // null/0 = unlimited
+  usageCount: number;
+  scope: CouponScope;
+  applicableProductIds?: string[];
+  applicableCategorySlugs?: string[];
+  isActive: boolean;
+  createdAt: string;
+  updatedAt?: string;
+}
+
+export interface CouponRedemption {
+  id: string;
+  couponId: string;
+  couponCode: string;
+  orderId?: string;
+  customerIdentifier: string; // normalized phone or email
+  customerName?: string;
+  discountAmount: number;
+  orderSubtotal: number;
+  freeShipping?: boolean;
+  redeemedAt: string;
 }
 
 export interface Testimonial {
@@ -277,6 +331,7 @@ export interface PageSeoRecord {
   path: string;
   pageName: string;
   pageNameHi?: string;
+  slug?: string;
   seoTitle: string;
   metaDescription: string;
   canonicalUrl: string;
@@ -288,6 +343,7 @@ export interface PageSeoRecord {
   twitterImage: string;
   robots: "index, follow" | "noindex, follow" | "noindex, nofollow";
   schemaType: "Organization" | "WebSite" | "Article" | "FAQPage" | "LocalBusiness" | "Product";
+  focusKeyword?: string;
   isIndexable: boolean;
   updatedAt?: string;
 }

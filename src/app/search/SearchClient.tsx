@@ -437,7 +437,7 @@ export default function SearchClient({
                   borderRadius: "3px",
                 }}
               >
-                {language === "hi" ? "शॉपिफाई कैटलॉग" : "Shopify Catalog"}
+                {language === "hi" ? "वेरिफाइड कैटलॉग" : "Verified Catalog"}
               </span>
             )}
           </span>

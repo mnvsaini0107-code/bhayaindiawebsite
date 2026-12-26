@@ -1,12 +1,12 @@
 "use client";
 
-import React, { createContext, useContext, useState, useEffect, useCallback } from "react";
+import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from "react";
 
 export interface CartItem {
   id: string;
-  variantId?: string; // Shopify variant GID
+  variantId?: string; // Storefront variant ID when connected
   variantTitle?: string; // e.g. "Small / Blue"
-  lineId?: string; // Shopify Cart line GID
+  lineId?: string; // Storefront Cart line ID
   name: string;
   slug: string;
   price: number;
@@ -18,6 +18,9 @@ export interface CartItem {
 export interface AppliedDiscount {
   code: string;
   applicable: boolean;
+  discountType?: "percentage" | "fixed" | "free_shipping";
+  discountValue?: number;
+  freeShipping?: boolean;
 }
 
 interface CartContextType {
@@ -27,10 +30,15 @@ interface CartContextType {
   updateQuantity: (itemKey: string, qty: number) => Promise<void>;
   clearCart: () => void;
   createCheckout: () => Promise<string | null>;
-  applyDiscountCode: (code: string) => Promise<{ success: boolean; message?: string }>;
+  applyDiscountCode: (
+    code: string,
+    lang?: "en" | "hi"
+  ) => Promise<{ success: boolean; message?: string; freeShipping?: boolean; discountAmount?: number }>;
+  removeDiscountCode: () => Promise<void>;
   totalCount: number;
   subtotalPrice: number;
   discountAmount: number;
+  freeShipping: boolean;
   totalPrice: number;
   appliedDiscounts: AppliedDiscount[];
   checkoutUrl: string | null;
@@ -50,9 +58,15 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const [checkoutUrl, setCheckoutUrl] = useState<string | null>(null);
   const [isShopify, setIsShopify] = useState(false);
   const [discountAmount, setDiscountAmount] = useState(0);
+  const [freeShipping, setFreeShipping] = useState(false);
   const [appliedDiscounts, setAppliedDiscounts] = useState<AppliedDiscount[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [isLoaded, setIsLoaded] = useState(false);
+  const itemsRef = useRef<CartItem[]>([]);
+
+  useEffect(() => {
+    itemsRef.current = items;
+  }, [items]);
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const applyShopifyCartResponse = useCallback((cart: any) => {
@@ -68,6 +82,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       0
     );
     setDiscountAmount(totalDiscount);
+    setFreeShipping(false);
     setAppliedDiscounts(Array.isArray(cart.discountCodes) ? cart.discountCodes : []);
 
     const lines = cart.lines?.edges || [];
@@ -84,6 +99,55 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     );
   }, []);
 
+  const revalidateLocalCoupon = useCallback(
+    async (code: string, currentItems: CartItem[]) => {
+      if (!code || currentItems.length === 0) {
+        setDiscountAmount(0);
+        setFreeShipping(false);
+        setAppliedDiscounts([]);
+        localStorage.removeItem("bhaya_coupon_code");
+        return;
+      }
+
+      try {
+        const res = await fetch("/api/coupons/validate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            code,
+            items: currentItems.map((i) => ({
+              id: i.id,
+              slug: i.slug,
+              quantity: i.quantity,
+            })),
+          }),
+        });
+        const data = await res.json();
+        if (res.ok && data.success && data.valid) {
+          setDiscountAmount(Number(data.discountAmount) || 0);
+          setFreeShipping(Boolean(data.freeShipping));
+          setAppliedDiscounts([
+            {
+              code: data.code,
+              applicable: true,
+              discountType: data.discountType,
+              discountValue: data.discountValue,
+              freeShipping: Boolean(data.freeShipping),
+            },
+          ]);
+        } else {
+          setDiscountAmount(0);
+          setFreeShipping(false);
+          setAppliedDiscounts([]);
+          localStorage.removeItem("bhaya_coupon_code");
+        }
+      } catch {
+        // Keep silent on background revalidation error
+      }
+    },
+    []
+  );
+
   const fetchShopifyCart = useCallback(
     async (cId: string) => {
       try {
@@ -99,26 +163,29 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
           setIsShopify(false);
           setCheckoutUrl(null);
         } else {
-          // Stale or expired Shopify cart
           setCartId(null);
           setCheckoutUrl(null);
           localStorage.removeItem("bhaya_shopify_cart_id");
         }
       } catch (err) {
-        console.warn("Could not sync with Shopify cart:", err);
+        console.warn("Could not sync remote cart:", err);
       }
     },
     [applyShopifyCartResponse]
   );
 
-  // Initialize cart from localStorage and check server-side Shopify availability
+  // Initialize cart from localStorage and check server-side commerce status
   useEffect(() => {
     try {
+      let parsedItems: CartItem[] = [];
       const savedItems = localStorage.getItem("bhaya_cart");
       if (savedItems) {
-        setItems(JSON.parse(savedItems));
+        parsedItems = JSON.parse(savedItems);
+        setItems(parsedItems);
       }
       const savedCartId = localStorage.getItem("bhaya_shopify_cart_id");
+      const savedCoupon = localStorage.getItem("bhaya_coupon_code");
+
       if (savedCartId) {
         setCartId(savedCartId);
         fetchShopifyCart(savedCartId);
@@ -132,15 +199,21 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
           .then((data) => {
             if (data.success && data.isShopify) {
               setIsShopify(true);
+            } else if (savedCoupon && parsedItems.length > 0) {
+              revalidateLocalCoupon(savedCoupon, parsedItems);
             }
           })
-          .catch(() => {});
+          .catch(() => {
+            if (savedCoupon && parsedItems.length > 0) {
+              revalidateLocalCoupon(savedCoupon, parsedItems);
+            }
+          });
       }
     } catch (e) {
       console.error("Failed to load cart from storage", e);
     }
     setIsLoaded(true);
-  }, [fetchShopifyCart]);
+  }, [fetchShopifyCart, revalidateLocalCoupon]);
 
   // Persist items & cartId to localStorage
   useEffect(() => {
@@ -157,6 +230,15 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       }
     }
   }, [items, cartId, isLoaded]);
+
+  // Keep local coupon discount strictly synchronized when cart items change
+  useEffect(() => {
+    if (!isLoaded || isShopify) return;
+    const activeCode = appliedDiscounts[0]?.code;
+    if (!activeCode) return;
+    revalidateLocalCoupon(activeCode, items);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [items, isLoaded, isShopify]);
 
   const addItem = async (product: Omit<CartItem, "quantity">, qty = 1) => {
     setIsLoading(true);
@@ -201,7 +283,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         }
       }
     } catch (e) {
-      console.warn("Shopify cart add fallback to local state:", e);
+      console.warn("Cart add fallback to local state:", e);
     } finally {
       setIsLoading(false);
     }
@@ -228,7 +310,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
           applyShopifyCartResponse(data.cart);
         }
       } catch (e) {
-        console.warn("Shopify cart remove error:", e);
+        console.warn("Cart remove error:", e);
       }
     }
   };
@@ -262,54 +344,165 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
           applyShopifyCartResponse(data.cart);
         }
       } catch (e) {
-        console.warn("Shopify cart update error:", e);
+        console.warn("Cart update error:", e);
       }
     }
   };
 
   const applyDiscountCode = async (
-    code: string
-  ): Promise<{ success: boolean; message?: string }> => {
-    const trimmed = code.trim();
+    code: string,
+    lang: "en" | "hi" = "en"
+  ): Promise<{ success: boolean; message?: string; freeShipping?: boolean; discountAmount?: number }> => {
+    const trimmed = code.trim().toUpperCase();
     if (!trimmed) {
-      return { success: false, message: "Please enter a discount code." };
-    }
-    if (!isShopify || !cartId) {
       return {
         success: false,
-        message: "Discount codes apply automatically once Shopify Checkout is connected.",
+        message: lang === "hi" ? "कृपया कूपन कोड डालें।" : "Please enter a coupon code.",
+      };
+    }
+
+    // Prevent stacking multiple incompatible coupons
+    if (appliedDiscounts.length > 0) {
+      const existingCode = appliedDiscounts[0].code;
+      if (existingCode.toUpperCase() === trimmed) {
+        return {
+          success: false,
+          message:
+            lang === "hi"
+              ? `कूपन "${existingCode}" पहले से लगा हुआ है।`
+              : `Coupon "${existingCode}" is already applied.`,
+        };
+      }
+      return {
+        success: false,
+        message:
+          lang === "hi"
+            ? `एक बार में सिर्फ एक ही कूपन लगाया जा सकता है। नया कूपन लगाने के लिए पहले "${existingCode}" हटाएं।`
+            : `Only one coupon can be used per order. Remove "${existingCode}" first to apply a different coupon.`,
       };
     }
 
     setIsLoading(true);
     try {
-      const res = await fetch("/api/cart", {
+      // 1. Live Storefront Cart API discount when connected
+      if (isShopify && cartId) {
+        const res = await fetch("/api/cart", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            action: "discount",
+            cartId,
+            discountCodes: [trimmed],
+          }),
+        });
+        const data = await res.json();
+        if (data.success && data.cart) {
+          applyShopifyCartResponse(data.cart);
+          const applied = (data.cart.discountCodes || []).find(
+            (d: AppliedDiscount) => d.code.toLowerCase() === trimmed.toLowerCase()
+          );
+          if (applied && !applied.applicable) {
+            return {
+              success: false,
+              message:
+                lang === "hi"
+                  ? "यह कूपन कोड आपके कार्ट पर लागू नहीं होता।"
+                  : "This coupon code is not valid for your current cart.",
+            };
+          }
+          return { success: true };
+        }
+        return {
+          success: false,
+          message:
+            data.userErrors?.[0]?.message ||
+            data.error ||
+            (lang === "hi" ? "कूपन कोड लागू नहीं हो सका।" : "Could not apply coupon code."),
+        };
+      }
+
+      // 2. Server-side coupon validation API (never trusts client-side prices/totals)
+      const currentItems = itemsRef.current;
+      const res = await fetch("/api/coupons/validate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          action: "discount",
-          cartId,
-          discountCodes: [trimmed],
+          code: trimmed,
+          items: currentItems.map((i) => ({
+            id: i.id,
+            slug: i.slug,
+            quantity: i.quantity,
+          })),
         }),
       });
       const data = await res.json();
-      if (data.success && data.cart) {
-        applyShopifyCartResponse(data.cart);
-        const applied = (data.cart.discountCodes || []).find(
-          (d: AppliedDiscount) => d.code.toLowerCase() === trimmed.toLowerCase()
-        );
-        if (applied && !applied.applicable) {
-          return { success: false, message: "This discount code is not valid for the current cart." };
-        }
-        return { success: true };
+      if (res.ok && data.success && data.valid) {
+        const verifiedDiscount = Number(data.discountAmount) || 0;
+        const verifiedFreeShipping = Boolean(data.freeShipping);
+        setDiscountAmount(verifiedDiscount);
+        setFreeShipping(verifiedFreeShipping);
+        setAppliedDiscounts([
+          {
+            code: data.code,
+            applicable: true,
+            discountType: data.discountType,
+            discountValue: data.discountValue,
+            freeShipping: verifiedFreeShipping,
+          },
+        ]);
+        localStorage.setItem("bhaya_coupon_code", data.code);
+        return {
+          success: true,
+          discountAmount: verifiedDiscount,
+          freeShipping: verifiedFreeShipping,
+        };
       }
+
       return {
         success: false,
-        message: data.userErrors?.[0]?.message || data.error || "Could not apply discount code.",
+        message:
+          lang === "hi"
+            ? data.errorHi || data.error || "यह कूपन कोड मान्य नहीं है।"
+            : data.error || "Invalid coupon code.",
       };
     } catch {
-      return { success: false, message: "Failed to apply discount code." };
+      return {
+        success: false,
+        message:
+          lang === "hi"
+            ? "अभी यह सेवा उपलब्ध नहीं है। कृपया थोड़ी देर बाद फिर कोशिश करें।"
+            : "Unable to verify coupon right now. Please try again.",
+      };
     } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const removeDiscountCode = async () => {
+    setIsLoading(true);
+    try {
+      if (isShopify && cartId) {
+        const res = await fetch("/api/cart", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            action: "discount",
+            cartId,
+            discountCodes: [],
+          }),
+        });
+        const data = await res.json();
+        if (data.success && data.cart) {
+          applyShopifyCartResponse(data.cart);
+        }
+      }
+    } catch (e) {
+      console.warn("Remove discount error:", e);
+    } finally {
+      setDiscountAmount(0);
+      setFreeShipping(false);
+      setAppliedDiscounts([]);
+      localStorage.removeItem("bhaya_coupon_code");
       setIsLoading(false);
     }
   };
@@ -319,9 +512,11 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     setCartId(null);
     setCheckoutUrl(null);
     setDiscountAmount(0);
+    setFreeShipping(false);
     setAppliedDiscounts([]);
     localStorage.removeItem("bhaya_cart");
     localStorage.removeItem("bhaya_shopify_cart_id");
+    localStorage.removeItem("bhaya_coupon_code");
   };
 
   const createCheckout = async (): Promise<string | null> => {
@@ -350,7 +545,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         }
       }
     } catch (e) {
-      console.warn("Failed to create Shopify checkout URL:", e);
+      console.warn("Failed to create checkout URL:", e);
     } finally {
       setIsLoading(false);
     }
@@ -371,9 +566,11 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         clearCart,
         createCheckout,
         applyDiscountCode,
+        removeDiscountCode,
         totalCount,
         subtotalPrice,
         discountAmount,
+        freeShipping,
         totalPrice,
         appliedDiscounts,
         checkoutUrl,

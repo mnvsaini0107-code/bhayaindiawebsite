@@ -13,6 +13,6 @@ export async function GET(request: Request) {
     return NextResponse.redirect(`https://${cleanDomain}/account`);
   }
 
-  const fallbackUrl = new URL("/account?shopify=pending", request.url);
+  const fallbackUrl = new URL("/account?portal=pending", request.url);
   return NextResponse.redirect(fallbackUrl);
 }

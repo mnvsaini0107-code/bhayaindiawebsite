@@ -315,11 +315,11 @@ export default function ProductDetailView({
             <div className={styles.trustStrip}>
               <div className={styles.trustItem}>
                 <span className={styles.trustIcon}>✓</span>
-                <span>{language === "hi" ? "100% प्रामाणिक गुणवत्ता" : "100% Authentic Quality"}</span>
+                <span>{language === "hi" ? "100% असली क्वालिटी" : "100% Authentic Quality"}</span>
               </div>
               <div className={styles.trustItem}>
                 <span className={styles.trustIcon}>✦</span>
-                <span>{language === "hi" ? "सीधे निर्माता से" : "Direct Sourced"}</span>
+                <span>{language === "hi" ? "सीधे कारीगरों से" : "Direct Sourced"}</span>
               </div>
               <div className={styles.trustItem}>
                 <span className={styles.trustIcon} aria-hidden="true">
@@ -327,7 +327,7 @@ export default function ProductDetailView({
                     <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
                   </svg>
                 </span>
-                <span>{language === "hi" ? "सुरक्षित ऑल-इंडिया डिलीवरी" : "Secure All-India Delivery"}</span>
+                <span>{language === "hi" ? "पूरे भारत में सुरक्षित डिलीवरी" : "Secure All-India Delivery"}</span>
               </div>
             </div>
           </div>
@@ -566,7 +566,7 @@ export default function ProductDetailView({
             {displayFeatures && displayFeatures.length > 0 && (
               <div className={styles.sectionBlock}>
                 <h2 className={styles.sectionBlockTitle}>
-                  {language === "hi" ? "मुख्य विशेषताएं एवं शिल्प कौशल" : "Key Features & Craftsmanship"}
+                  {language === "hi" ? "खास बातें और कारीगरी" : "Key Features & Craftsmanship"}
                 </h2>
                 <ul className={styles.featureList}>
                   {displayFeatures.map((f, i) => (
@@ -585,7 +585,7 @@ export default function ProductDetailView({
             {displayBenefits && displayBenefits.length > 0 && (
               <div className={styles.sectionBlock}>
                 <h2 className={styles.sectionBlockTitle}>
-                  {language === "hi" ? "लाभ एवं उद्देश्य" : "Benefits & Purpose"}
+                  {language === "hi" ? "फायदे और उपयोग" : "Benefits & Purpose"}
                 </h2>
                 <ul className={styles.featureList}>
                   {displayBenefits.map((b, i) => (
@@ -602,7 +602,7 @@ export default function ProductDetailView({
             {displaySpecs && displaySpecs.length > 0 && (
               <div className={styles.sectionBlock}>
                 <h2 className={styles.sectionBlockTitle}>
-                  {language === "hi" ? "तकनीकी विवरण" : "Technical Specifications"}
+                  {language === "hi" ? "प्रोडक्ट डिटेल्स" : "Technical Specifications"}
                 </h2>
                 <div className={styles.specsTableWrap}>
                   <table className={styles.specTable}>
@@ -625,7 +625,7 @@ export default function ProductDetailView({
                 <h3 className={styles.policyTitle}>{t("shippingInfoHeading")}</h3>
                 <p className={styles.policyText}>
                   {language === "hi"
-                    ? "हर ऑर्डर प्रेषण से पहले गुणवत्ता जांच से गुजरता है और पूरे भारत में विश्वसनीय कूरियर द्वारा भेजा जाता है। शिपिंग शुल्क चेकआउट या ऑर्डर पुष्टि पर सूचित किए जाते हैं।"
+                    ? "हर ऑर्डर भेजने से पहले अच्छी तरह चेक किया जाता है और पूरे भारत में भरोसेमंद कूरियर से भेजा जाता है। शिपिंग चार्ज चेकआउट पर दिखाया जाता है।"
                     : "Every order undergoes pre-dispatch quality inspection and ships across India via certified couriers with tracking updates. Applicable shipping charges are confirmed at checkout."}
                 </p>
                 <Link href="/shipping-policy" className={styles.policyLink}>
@@ -637,7 +637,7 @@ export default function ProductDetailView({
                 <h3 className={styles.policyTitle}>{t("returnInfoHeading")}</h3>
                 <p className={styles.policyText}>
                   {language === "hi"
-                    ? "परिवहन के दौरान क्षतिग्रस्त उत्पाद मिलने पर कृपया डिलीवरी के 48 घंटे के भीतर पैकेज के फोटो सहित हमारे ग्राहक डेस्क को सूचित करें।"
+                    ? "अगर डिलीवरी में कोई सामान टूट-फूट जाए, तो कृपया 48 घंटे के अंदर पैकेज की फोटो के साथ हमारी टीम को बताएं ताकि हम रिप्लेसमेंट में मदद कर सकें।"
                     : "In the rare event of transit damage, please document the package condition and notify our support desk within 48 hours of delivery for replacement assistance."}
                 </p>
                 <Link href="/return-policy" className={styles.policyLink}>
